@@ -150,7 +150,7 @@ function Tbc({ v }: { v: string | null }) {
   return v ? <>{v}</> : <span className="tbc">to confirm</span>;
 }
 
-function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
+export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
   return (
     <article className={`case surface-${p.theme.surface} display-${p.theme.display}`}>
       <header className="case-head">

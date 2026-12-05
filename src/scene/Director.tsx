@@ -8,6 +8,12 @@ import { useDesk } from '../state/store';
 import { damp, easeInOutCubic, easeOutQuint, rig } from './rig';
 
 const DEG = Math.PI / 180;
+
+/** Debug: `?cam=px,py,pz,tx,ty,tz` pins the desk-view camera (used for close-up checks). */
+const DEBUG_CAM = (() => {
+  const v = new URLSearchParams(location.search).get('cam')?.split(',').map(Number);
+  return v && v.length === 6 && v.every(Number.isFinite) ? v : null;
+})();
 const INTRO_SECONDS = 4.2;
 const FOCUS_SECONDS = 0.95;
 const RETURN_SECONDS = 0.8;
@@ -151,6 +157,10 @@ export function Director() {
       rig.focus = 1;
     } else {
       overviewPose(camera, s.mobile, cur, par.current.yaw, par.current.pitch);
+      if (DEBUG_CAM) {
+        cur.pos.set(DEBUG_CAM[0], DEBUG_CAM[1], DEBUG_CAM[2]);
+        cur.target.set(DEBUG_CAM[3], DEBUG_CAM[4], DEBUG_CAM[5]);
+      }
       rig.focus = 0;
     }
 

@@ -5,6 +5,11 @@ import { useDesk } from '../state/store';
  * turned sound on — sound is off by default.
  */
 let ctx: AudioContext | null = null;
+let master = 0.6;
+/** Master volume 0..1 (set by the laptop's volume slider). */
+export const setVolume = (v: number) => {
+  master = v;
+};
 
 export function blip(freq = 880, dur = 0.05, gain = 0.04) {
   if (!useDesk.getState().soundOn) return;
@@ -14,7 +19,8 @@ export function blip(freq = 880, dur = 0.05, gain = 0.04) {
     const g = ctx.createGain();
     o.type = 'square';
     o.frequency.value = freq;
-    g.gain.setValueAtTime(gain, ctx.currentTime);
+    if (master <= 0) return;
+    g.gain.setValueAtTime(gain * master * 1.6, ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
     o.connect(g).connect(ctx.destination);
     o.start();

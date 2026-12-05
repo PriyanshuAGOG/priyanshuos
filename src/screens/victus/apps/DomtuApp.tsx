@@ -2,6 +2,7 @@ import { DomtuAvatar } from '../../../domtu/DomtuAvatar';
 import { useDomtu } from '../../../domtu/useDomtu';
 import { profile } from '../../../content/profile';
 import { useDesk } from '../../../state/store';
+import { useOS } from '../os/osStore';
 
 /**
  * Domtu, idle. It is not connected to any AI model, so it does not pretend to
@@ -10,7 +11,7 @@ import { useDesk } from '../../../state/store';
 export function DomtuApp() {
   const { provider, status } = useDomtu();
   const wink = useDesk((s) => s.domtuWink);
-  const openApp = useDesk((s) => s.openApp);
+  const launch = useOS((s) => s.launch);
 
   return (
     <div className="domtu">
@@ -35,7 +36,7 @@ export function DomtuApp() {
         </form>
         <p className="muted">
           Want an answer today?{' '}
-          <button className="link" onClick={() => openApp('contact')}>
+          <button className="link" onClick={() => launch('mail', undefined, [0.52, 0.66])}>
             Write to {profile.shortName}
           </button>
           .

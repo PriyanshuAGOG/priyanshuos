@@ -8,8 +8,6 @@ import type { ScreenId } from '../config/desk';
  */
 export type Phase = 'loading' | 'intro' | 'overview' | 'focusing' | 'focused' | 'returning';
 
-export type VictusApp = 'domtu' | 'playground' | 'about' | 'contact' | 'experiments' | 'nightshift';
-
 export type Discovery = 'typed' | 'domtu' | 'shipped' | 'lights';
 export const ALL_DISCOVERIES: Discovery[] = ['typed', 'domtu', 'shipped', 'lights'];
 
@@ -22,7 +20,6 @@ interface DeskState {
   /** Screen power level 0..1 during the intro (per screen). */
   power: Record<ScreenId, number>;
 
-  victusApp: VictusApp | null;
   soundOn: boolean;
   lightsOn: boolean;
   discoveries: Discovery[];
@@ -30,18 +27,20 @@ interface DeskState {
   domtuWink: number;
   mobile: boolean;
   reducedMotion: boolean;
+  /** Short status message shown by the HUD (e.g. "Lighting: Wave"). */
+  toastMsg: { text: string; id: number } | null;
 
   setPhase: (p: Phase) => void;
   setHovered: (id: ScreenId | null) => void;
   focusScreen: (id: ScreenId) => void;
   back: () => void;
   setPower: (id: ScreenId, v: number) => void;
-  openApp: (app: VictusApp | null) => void;
   toggleSound: () => void;
   toggleLights: () => void;
   discover: (d: Discovery) => void;
   wink: () => void;
   setEnv: (e: { mobile: boolean; reducedMotion: boolean }) => void;
+  toast: (text: string) => void;
 }
 
 const loadDiscoveries = (): Discovery[] => {
@@ -59,13 +58,13 @@ export const useDesk = create<DeskState>((set, get) => ({
   hovered: null,
   transitionId: 0,
   power: { work: 0, takes: 0, victus: 0 },
-  victusApp: 'domtu',
   soundOn: false,
   lightsOn: true,
   discoveries: loadDiscoveries(),
   domtuWink: 0,
   mobile: false,
   reducedMotion: false,
+  toastMsg: null,
 
   setPhase: (phase) => set({ phase }),
   setHovered: (hovered) => {
@@ -81,7 +80,6 @@ export const useDesk = create<DeskState>((set, get) => ({
     set((s) => ({ phase: 'returning', transitionId: s.transitionId + 1 }));
   },
   setPower: (id, v) => set((s) => ({ power: { ...s.power, [id]: v } })),
-  openApp: (victusApp) => set({ victusApp }),
   toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
   toggleLights: () => {
     set((s) => ({ lightsOn: !s.lightsOn }));
@@ -100,6 +98,7 @@ export const useDesk = create<DeskState>((set, get) => ({
   },
   wink: () => set((s) => ({ domtuWink: s.domtuWink + 1 })),
   setEnv: (e) => set(e),
+  toast: (text) => set((s) => ({ toastMsg: { text, id: (s.toastMsg?.id ?? 0) + 1 } })),
 }));
 
 /**

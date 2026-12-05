@@ -46,7 +46,7 @@ export function Lights({ shadows }: { shadows: boolean }) {
         decay={1.2}
         color={palette.keyLight}
         castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.01}
       />

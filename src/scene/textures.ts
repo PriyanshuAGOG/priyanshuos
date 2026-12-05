@@ -132,3 +132,98 @@ export function makeLaptopKeyboardTexture() {
   t.anisotropy = 8;
   return t;
 }
+
+let _glow: CanvasTexture | null = null;
+/** Soft round glow (white centre → transparent), tinted by material colour. */
+export function glowTexture() {
+  if (_glow) return _glow;
+  const [c, g] = canvas(256, 256);
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, 'rgba(255,255,255,0.9)');
+  r.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  _glow = new CanvasTexture(c);
+  _glow.colorSpace = SRGBColorSpace;
+  return _glow;
+}
+
+/** Hex-perforated metal mesh for the cooling stand (alpha = holes). */
+export function makeMeshGrilleTexture() {
+  const [c, g] = canvas(512, 512);
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#000';
+  const r = 7;
+  const dx = r * 2.4;
+  const dy = r * 2.08;
+  for (let row = 0, y = 0; y < 520; row++, y += dy)
+    for (let x = row % 2 ? dx / 2 : 0; x < 520; x += dx) {
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+        g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      g.fill();
+    }
+  const t = new CanvasTexture(c);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Procedural moon surface for the moon lamp. */
+export function makeMoonTexture() {
+  const [c, g] = canvas(1024, 512);
+  const rnd = mulberry32(11);
+  g.fillStyle = '#e9e4d8';
+  g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = `rgba(150,140,125,${0.05 + rnd() * 0.12})`;
+    g.beginPath();
+    g.ellipse(rnd() * 1024, rnd() * 512, 30 + rnd() * 140, 20 + rnd() * 90, rnd() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 420; i++) {
+    const x = rnd() * 1024;
+    const y = rnd() * 512;
+    const r = 1 + Math.pow(rnd(), 3) * 26;
+    g.strokeStyle = `rgba(120,110,100,${0.15 + rnd() * 0.25})`;
+    g.lineWidth = Math.max(1, r * 0.18);
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+/** Radial wall glow: bright centre fading out — used for monitor backlights. */
+let _wall: CanvasTexture | null = null;
+export function wallGlowTexture() {
+  if (_wall) return _wall;
+  const [c, g] = canvas(256, 256);
+  const r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  r.addColorStop(0, 'rgba(255,255,255,0.85)');
+  r.addColorStop(0.45, 'rgba(255,255,255,0.32)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  _wall = new CanvasTexture(c);
+  _wall.colorSpace = SRGBColorSpace;
+  return _wall;
+}
+
+/** Speaker-grille dots strip. */
+export function makeDotsTexture() {
+  const [c, g] = canvas(512, 32);
+  g.fillStyle = '#0b0b0b';
+  g.fillRect(0, 0, 512, 32);
+  g.fillStyle = '#000';
+  for (let y = 6; y < 32; y += 8) for (let x = 4; x < 512; x += 8) g.fillRect(x, y, 4, 4);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
