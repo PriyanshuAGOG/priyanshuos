@@ -1,0 +1,103 @@
+/* ---------- the DOM-on-glass layer ---------- */
+.screen-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.screen-layer.raised {
+  z-index: 3;
+}
+.screen-host {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  backface-visibility: hidden;
+  contain: layout paint style;
+}
+.screen-host.active {
+  pointer-events: auto;
+}
+/* Mobile: once leaned in, the screen becomes a normal responsive page. */
+.screen-host.flat {
+  position: fixed;
+  inset: 52px 0 0 0;
+  width: auto;
+  height: auto;
+  animation: flatIn 0.35s var(--ease) both;
+}
+@keyframes flatIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* ---------- shared app primitives (sizes scale with the screen) ---------- */
+.app {
+  position: absolute;
+  inset: 0;
+  font-size: 1.25cqw; /* 16px at a 1280px-wide screen */
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.screen-host.flat .app {
+  font-size: 16px;
+}
+.app button {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.app .eyebrow {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.app .muted {
+  opacity: 0.62;
+}
+.app .ghost {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.35em 0.95em;
+  font-size: 0.85em;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.app .ghost:hover {
+  opacity: 1;
+}
+.app .btn {
+  font-size: 0.9em;
+  padding: 0.6em 1.2em;
+}
+.app .link {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.app .tbc {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  padding: 0.05em 0.45em;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.app ::-webkit-scrollbar {
+  width: 0.5em;
+}
+.app ::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 1em;
+}

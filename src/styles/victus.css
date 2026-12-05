@@ -1,0 +1,471 @@
+/* ---------- Victus OS (laptop) ---------- */
+.victus {
+  background: #000;
+  color: #f2f2f2;
+}
+.os-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  height: 2.4em;
+  padding: 0 1.2em;
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.os-brand {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.os-app {
+  opacity: 0.7;
+}
+.os-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.app .os-pill {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 0.15em 0.7em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.app .os-pill[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+.os-clock {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.os-clock small {
+  opacity: 0.5;
+  margin-left: 0.3em;
+}
+.os-pop {
+  position: absolute;
+  z-index: 5;
+  right: 1em;
+  top: 3em;
+  width: 24em;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.8em;
+  padding: 1em 1.2em;
+  box-shadow: 0 1em 3em rgba(0, 0, 0, 0.6);
+}
+.os-pop ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.6em 0 1em;
+  display: grid;
+  gap: 0.5em;
+  font-size: 0.9em;
+}
+.os-pop li {
+  opacity: 0.6;
+  display: flex;
+  gap: 0.6em;
+}
+.os-pop li.got {
+  opacity: 1;
+}
+.os-desktop {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(255, 255, 255, 0.14), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), #050505;
+}
+.wallpaper {
+  position: absolute;
+  left: 2.4em;
+  bottom: 2em;
+  display: grid;
+  gap: 0.3em;
+}
+.wallpaper.behind {
+  opacity: 0;
+}
+.wallpaper span {
+  font-family: var(--serif);
+  font-size: 4em;
+  line-height: 1;
+  opacity: 0.9;
+}
+.wallpaper small {
+  opacity: 0.5;
+}
+.os-window {
+  position: absolute;
+  inset: 1.4em 3em 1.4em;
+  display: flex;
+  flex-direction: column;
+  background: #0d0d0d;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.8em;
+  overflow: hidden;
+  box-shadow: 0 2em 4em rgba(0, 0, 0, 0.7);
+  animation: winIn 0.3s var(--ease) both;
+}
+@keyframes winIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em) scale(0.985);
+  }
+}
+.win-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 2.4em;
+  padding: 0 0.6em 0 1em;
+  font-size: 0.85em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+.app .win-close {
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  font-size: 1.1em;
+  line-height: 1;
+}
+.app .win-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.win-body {
+  flex: 1;
+  overflow: auto;
+  padding: 1.6em 2em 2em;
+}
+.win-body h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 2.4em;
+  line-height: 1.1;
+  margin: 0 0 0.3em;
+}
+.win-body h3 {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.55;
+  margin: 2em 0 0.8em;
+}
+.os-dock {
+  display: flex;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 0.5em;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  flex-shrink: 0;
+}
+.app .os-dock button {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.45em 0.9em;
+  border-radius: 0.6em;
+  font-size: 0.88em;
+  opacity: 0.7;
+}
+.app .os-dock button:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.06);
+}
+.app .os-dock button.on {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}
+.os-dock .glyph {
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 0.45em;
+  background: #fff;
+  color: #000;
+  font-family: var(--mono);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+/* Domtu */
+.domtu {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2.4em;
+  align-items: center;
+  min-height: 100%;
+}
+.domtu-stage {
+  display: grid;
+  justify-items: center;
+  gap: 0.8em;
+  padding: 1em 2em;
+}
+.domtu-avatar {
+  color: #fff;
+  width: 11em;
+  height: 11em;
+}
+.domtu-avatar .domtu-body {
+  transform-origin: 60px 100px;
+  animation: breathe 4.8s ease-in-out infinite;
+}
+.domtu-avatar .domtu-antenna {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(2px) scaleY(0.98);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.domtu-status {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  opacity: 0.8;
+}
+.dot {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  border: 1px solid #fff;
+}
+.dot-idle {
+  background: transparent;
+}
+.domtu-copy {
+  max-width: 32em;
+}
+.domtu-input {
+  display: flex;
+  gap: 0.5em;
+  margin: 1.4em 0 0.8em;
+}
+.domtu-input input {
+  flex: 1;
+  font: inherit;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 0.6em;
+  padding: 0.7em 0.9em;
+}
+.app .domtu-input button {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.6em;
+  padding: 0 1em;
+  opacity: 0.4;
+}
+
+/* Playground */
+.game {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0.6em;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.game canvas {
+  display: block;
+}
+.playground .muted {
+  font-size: 0.85em;
+}
+
+/* About */
+.about .lead {
+  font-size: 1.25em;
+}
+.route {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.route li {
+  background: #0d0d0d;
+  padding: 0.9em 1em;
+  display: grid;
+  gap: 0.2em;
+  font-size: 0.9em;
+}
+.route .when {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  opacity: 0.5;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.route span:last-child {
+  opacity: 0.75;
+}
+.loop {
+  font-family: var(--mono);
+}
+.loop i {
+  font-style: normal;
+  opacity: 0.4;
+}
+.principles {
+  padding-left: 1.1em;
+  display: grid;
+  gap: 0.5em;
+}
+.skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em 2em;
+}
+.skills h4 {
+  margin: 0;
+  font-size: 0.9em;
+}
+.skills p {
+  margin: 0.2em 0 0;
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+.now {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1em;
+  margin: 0;
+}
+.now dt {
+  font-weight: 600;
+}
+.now dd {
+  margin: 0.2em 0 0;
+  opacity: 0.7;
+}
+
+/* Contact */
+.contact-rows {
+  display: grid;
+  margin-top: 1.6em;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.contact .row {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  padding: 1.1em 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1.15em;
+}
+.contact .k {
+  width: 7em;
+  font-family: var(--mono);
+  font-size: 0.65em;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.55;
+}
+
+/* Experiments */
+.experiments ul {
+  list-style: none;
+  padding: 0;
+  margin: 1.4em 0 0;
+}
+.experiments li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2em;
+  padding: 1.1em 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.experiments .when {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.72em;
+  opacity: 0.5;
+}
+.experiments p {
+  margin: 0.2em 0 0;
+  font-size: 0.92em;
+}
+
+/* Night Shift */
+.nightshift {
+  max-width: 34em;
+}
+.nightshift .btn {
+  margin: 1em 0;
+}
+
+@container (max-width: 700px) {
+  .os-bar {
+    gap: 0.6em;
+  }
+  .os-app,
+  .os-clock small {
+    display: none;
+  }
+  .os-pop {
+    left: 0.6em;
+    right: 0.6em;
+    width: auto;
+  }
+  .os-window {
+    inset: 0;
+    border-radius: 0;
+    border: 0;
+  }
+  .win-body {
+    padding: 1.2em;
+  }
+  .os-dock {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .app .os-dock button {
+    flex-direction: column;
+    gap: 0.2em;
+    font-size: 0.75em;
+    padding: 0.4em 0.6em;
+  }
+  .domtu {
+    grid-template-columns: 1fr;
+    gap: 0.6em;
+  }
+  .route,
+  .skills,
+  .now {
+    grid-template-columns: 1fr;
+  }
+  .experiments li {
+    flex-direction: column;
+    gap: 0.6em;
+  }
+  .contact .row {
+    flex-wrap: wrap;
+    gap: 0.4em 1em;
+  }
+}
