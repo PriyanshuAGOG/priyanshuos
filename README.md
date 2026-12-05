@@ -56,3 +56,15 @@ npm run preview -- --port 4173
 ## Deploy
 
 This repo is ready for Vercel, Netlify, or any static host that supports Vite builds. Use `npm run build` and deploy the `dist/` output.
+
+## THE DESK — redesign documentation
+
+The portfolio is being rebuilt as **THE DESK**: an interactive 3D model of Priyanshu's real workstation, where each screen is part of the portfolio.
+
+| Document | Stage |
+|---|---|
+| [`docs/repo-inspection.md`](docs/repo-inspection.md) | 1 — what exists, what to keep or replace |
+| [`docs/portfolio-research.md`](docs/portfolio-research.md) | 2 — 60 portfolios studied, synthesis, failure modes |
+| [`docs/creative-direction.md`](docs/creative-direction.md) | 2 — concept, transitions, screens, Domtu, mobile, tech |
+| [`docs/workstation-reference.md`](docs/workstation-reference.md) | 3 — photo brief, analysis template, content questions |
+| [`docs/research/`](docs/research/) | Screenshot evidence from the research |
