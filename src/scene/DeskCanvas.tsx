@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { ContactShadows, PerformanceMonitor } from '@react-three/drei';
 import { ACESFilmicToneMapping, PCFSoftShadowMap } from 'three';
 import { useDesk } from '../state/store';
 import { Director } from './Director';
@@ -9,6 +9,7 @@ import { Laptop } from './Laptop';
 import { Lights } from './Lights';
 import { Monitor } from './Monitor';
 import { Mouse } from './Mouse';
+import { Props } from './Props';
 import { Room } from './Room';
 
 /** Tells the app the first frame is on screen, so the intro can start. */
@@ -45,6 +46,8 @@ export default function DeskCanvas({ onReady }: { onReady: () => void }) {
         <Laptop />
         <Keyboard />
         <Mouse />
+        <Props />
+        <ContactShadows position={[0, 0.0034, -0.38]} scale={[1.7, 0.78]} far={0.35} blur={2.2} opacity={0.55} resolution={mobile ? 512 : 1024} frames={1} />
         <Director />
         <Ready onReady={onReady} />
       </Suspense>

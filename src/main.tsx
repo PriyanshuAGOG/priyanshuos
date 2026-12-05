@@ -9,6 +9,7 @@ import './styles/screens.css';
 import './styles/work.css';
 import './styles/takes.css';
 import './styles/victus.css';
+import './styles/winos.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

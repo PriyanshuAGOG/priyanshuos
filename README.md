@@ -7,7 +7,7 @@ Every screen on the desk is real, live HTML:
 |---|---|---|
 | LG monitor, left | **Work** | The nine projects as cards or an index, each with a case study |
 | LG monitor, right | **Takes** | An editorial reader for posts (placeholders until Priyanshu supplies posts) |
-| HP Victus laptop | **Desktop** | A small OS with Domtu (idle), Playground (*Ship It*), About, Experiments, Contact and a hidden app |
+| HP Victus laptop | **Desktop** | An original Windows 11-style desktop: lock screen, windows, taskbar, Start, apps and four games |
 
 ![The desk](docs/screenshots/desk-overview.webp)
 
@@ -35,11 +35,13 @@ src/
 │   ├── DeskCanvas.tsx    #   canvas, renderer settings, adaptive DPR
 │   ├── Director.tsx      #   camera (intro, parallax, lean-in, return) + projects screens to the DOM
 │   ├── ScreenSurface.tsx #   screen glass: punches a hole through the canvas, glare, power, hover outline
-│   ├── Monitor.tsx / Laptop.tsx / Keyboard.tsx / Mouse.tsx / Room.tsx / Lights.tsx
+│   ├── Monitor.tsx / Laptop.tsx / Keyboard.tsx / Mouse.tsx / Props.tsx / Room.tsx / Lights.tsx
 │   └── keyLayout.ts      #   tenkeyless layout mapped to KeyboardEvent.code
 ├── screens/              # the live HTML on each screen
 │   ├── ScreenLayer.tsx   #   hosts; raises the focused screen above the canvas
-│   ├── work/ takes/ victus/
+│   ├── work/ takes/
+│   └── victus/           #   VictusOS (shell), os/ (window manager, apps, icons, file system), games/
+├── rgb/                  # lighting store, effects and the shared lighting controls
 ├── domtu/                # Domtu's provider contract, idle provider, avatar
 ├── ui/                   # HUD, intro, plain page (fallback), global input
 ├── lib/                  # homography, screen registry, clock, sound
@@ -57,8 +59,77 @@ that same box. When the move ends the transform is the identity, the HTML layer 
 screen is an ordinary, scrollable and selectable page. On phones the screen instead cross-fades into a full-screen
 responsive layout.
 
-**Black and white.** Everything physical is black, all light is white: the LED strip behind the monitors washes the
-wall, the keyboard has a white backlight, and the mouse is white. Only screen content has colour.
+**Black and white by default, RGB on request.** Everything physical is black, and every light starts white. Visitors can
+change that the way a real setup works: see *Lighting* below.
+
+## Lighting (RGB)
+
+Six lighting zones: the keyboard (per key), the mouse (wheel, logo, base ring and underglow), the laptop keyboard, the
+cooling stand (fans and rim), the monitor backlights (they wash the wall) and the desk strip. One store drives them all
+(`src/rgb/rgb.ts`), saved in `localStorage` so a visitor's choice survives a reload.
+
+- **Effects:** Static, Breathing, Spectrum, Wave (sweeps across the desk from left to right), Reactive (lights up as
+  you type) and Off. You can also set the colour, brightness and speed, and switch each zone on or off.
+- **Default:** static white, so the desk keeps its black-and-white look until someone changes it.
+- **Where to control it:**
+  - the **Lighting** button at the top of the page;
+  - the knob on the keyboard (cycles the effect);
+  - clicking the mouse (cycles the colour);
+  - the laptop's Settings → Lighting and its quick settings;
+  - the Terminal: `rgb wave`, `rgb #ff3366`, `lights off`.
+
+## The laptop OS
+
+The HP Victus runs an **original** Windows 11-style desktop, built for this site in `src/screens/victus/os/`. It looks
+and behaves like the real thing, but it contains no Microsoft code, logos, wallpapers, icons or product names. The
+Start button is a "P" monogram, and every icon and wallpaper is drawn here.
+
+**Why not an open-source Windows clone?** We evaluated win11React, the best-known one. It is CC0, but:
+
+- it is archived;
+- it pulls in Redux, Tailwind, Firebase, Sentry and Tauri;
+- the licence of the Microsoft-style assets it bundles is unclear;
+- it assumes it owns the whole browser window, so it would not fit on a laptop screen inside a 3D scene.
+
+Building the shell natively kept the bundle small and the legal position clean.
+
+- **Shell:**
+  - power on and off, restart and lock;
+  - a lock screen with the time and date in Jaipur;
+  - desktop icons (double-click to open, right-click for a context menu);
+  - windows you can move, resize from any edge or corner, snap to the left or right half, and maximise by dragging to
+    the top;
+  - a centred taskbar showing running apps;
+  - Start with search across apps, projects and documents;
+  - quick settings: room lights, night light, sound, RGB, brightness and volume;
+  - a calendar and notification centre.
+- **Apps:**
+  - **File Explorer:** a virtual disk generated from `src/content`;
+  - **Browser:** `desk://` pages for every project, with external sites opened in a real tab and never iframed;
+  - **Notepad:** edits are saved in this browser;
+  - **Terminal:** `help`, `ls`, `cat`, `open`, `deskfetch`, `rgb`…;
+  - **Settings**, **Photos**, **Calculator**;
+  - **Mail:** composes a `mailto:` link and sends nothing itself;
+  - **Domtu**, still idle;
+  - **About**, **Experiments**, and **Night Shift** (hidden until the light switch is found).
+- **Honesty:**
+  - The OS shows no battery percentage, Wi-Fi network or hardware specs that weren't supplied.
+  - About this device and `deskfetch` say "not supplied yet" for the CPU and GPU.
+  - It never shows an alert that imitates a real OS or browser warning.
+
+### Games
+
+All four are original: the code, the art and the levels were made here. Two take their *mechanics* from well-known
+genres but do not reproduce any specific game.
+
+| Game | Genre | Play |
+|---|---|---|
+| **Chair Climb** | Physics climber | You sit in an office chair holding a long umbrella. Move the mouse (or drag a finger) to swing it; plant the tip on something and push to haul yourself up through an office, to the roof |
+| **Lights Out** | Top-down stealth | The office is closed. Collect your badge, charger and laptop, and reach the exit without the night-guard bot seeing you. Hide under desks. Arrow keys / WASD, or the on-screen pad |
+| **Mines** | Minesweeper genre | 9×9 or 16×12. The first click is always safe. Right-click or *Flag mode* to flag; click a number to clear around it |
+| **Ship It** | One-button runner | Jump the bugs and get the build through test and deploy to production |
+
+![The laptop desktop](docs/screenshots/victus-desktop.webp)
 
 ## Updating the desk when the real photographs arrive
 
@@ -70,8 +141,10 @@ arrive:
 1. Edit only `src/config/desk.ts`: desk size, mat, monitor glass/bezel/stand sizes, positions (`x`, `z`, `yaw`), laptop
    lid angle and stand height, keyboard and mouse positions, and the palette.
 2. Units are metres. The origin is the centre of the desk's front edge, at desk-surface height. `−z` points to the wall.
-3. Decorations from the concept image (figurines, posters, plants, mug, lamp) are deliberately not modelled until the
-   photos confirm what is really on the desk.
+3. **Props are placeholders.** The headset on its stand, the snake plant, the moon lamp, the mug and the phone
+   (`props` in `desk.ts`) are generic stand-ins. Each has `show` and a position, so remove or move them once the photos
+   show what is really on the desk. The cooling stand under the laptop (`stand`) is modelled from the description
+   "a big laptop stand with fans below", not from measurements.
 
 ## Updating content
 
@@ -110,12 +183,15 @@ To bring Domtu to life later:
 - **No WebGL:** the plain page is shown instead, with a note explaining why.
 - **Sound** is off by default. When it is on, keys click and the game blips; the sound is synthesised, with no audio
   files.
-- **Easter eggs:** there are four discoveries, and the counter in the laptop's status bar has hints.
+- **Easter eggs:** there are four discoveries. The laptop's notification centre (click the clock) counts them and gives
+  hints, and each new one arrives as a notification.
 - **Performance:**
   - Device pixel ratio is capped and lowered automatically if the frame rate drops.
   - The 3D engine is one lazily loaded chunk of about 370 kB gzipped.
   - Textures are generated on the client, so there is no HDR download.
-  - Keycaps are drawn as a single instanced mesh.
+  - Measured only with software rendering here, which runs at a few frames per second. Real-GPU frame rates have not
+    been measured yet.
+  - Keycaps are instanced (one draw call per key width), with per-key lighting.
 
 ## Documentation
 

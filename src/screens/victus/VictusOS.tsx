@@ -1,112 +1,551 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { profile } from '../../content/profile';
-import { useJaipurClock } from '../../lib/useClock';
-import { ALL_DISCOVERIES, useDesk, type VictusApp } from '../../state/store';
-import { AboutApp } from './apps/AboutApp';
-import { ContactApp } from './apps/ContactApp';
-import { DomtuApp } from './apps/DomtuApp';
-import { ExperimentsApp } from './apps/ExperimentsApp';
-import { NightShiftApp } from './apps/NightShiftApp';
-import { PlaygroundApp } from './apps/PlaygroundApp';
+import { projects } from '../../content/projects';
+import { setVolume } from '../../lib/sound';
+import { RGB_MODES, useRgb } from '../../rgb/rgb';
+import { ALL_DISCOVERIES, useDesk, type Discovery } from '../../state/store';
+import { APPS, DESKTOP, PINNED_START, PINNED_TASKBAR, openApp } from './os/apps';
+import { documents } from './os/fs';
+import { Icon, type IconName } from './os/icons';
+import { useOS, type AppId, type Rect } from './os/osStore';
+import { Wallpaper } from './os/Wallpaper';
+import { Window } from './os/Window';
 
-const APPS: { id: VictusApp; label: string; glyph: string }[] = [
-  { id: 'domtu', label: 'Domtu', glyph: '◉' },
-  { id: 'playground', label: 'Playground', glyph: '▶' },
-  { id: 'about', label: 'About', glyph: 'A' },
-  { id: 'experiments', label: 'Experiments', glyph: '⌘' },
-  { id: 'contact', label: 'Contact', glyph: '@' },
-];
+const TZ = profile.timeZone;
+const timeFmt = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
+const dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+const longDate = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+const bigTime = new Intl.DateTimeFormat('en-IN', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: false });
 
-const HINTS: Record<(typeof ALL_DISCOVERIES)[number], string> = {
+function useNow(ms = 10000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+const HINTS: Record<Discovery, string> = {
   typed: 'Type on your own keyboard while you look at the desk.',
   domtu: 'Spell the companion’s name on your keyboard.',
-  shipped: 'Ship a build in the Playground.',
+  shipped: 'Ship a build in Ship It.',
   lights: 'Find the light switch behind the monitors.',
 };
+const FOUND: Record<Discovery, string> = {
+  typed: 'The desk keyboard follows your own keystrokes.',
+  domtu: 'Domtu noticed you. It still isn’t connected to any AI, though.',
+  shipped: 'Your build reached production.',
+  lights: 'Night Shift is now on the desktop.',
+};
 
-/** The HP Victus runs a small OS: status bar, desktop, one window at a time, dock. */
+/**
+ * The HP Victus runs a small, original Windows-style shell: lock screen,
+ * desktop, windows, taskbar, Start, quick settings and a notification centre.
+ * Everything inside is built for this site; no Microsoft code, logos or art.
+ */
 export function VictusOS() {
-  const app = useDesk((s) => s.victusApp);
-  const openApp = useDesk((s) => s.openApp);
-  const lightsOn = useDesk((s) => s.lightsOn);
-  const found = useDesk((s) => s.discoveries);
-  const soundOn = useDesk((s) => s.soundOn);
-  const toggleSound = useDesk((s) => s.toggleSound);
-  const { time, day } = useJaipurClock();
-  const [hints, setHints] = useState(false);
+  const power = useOS((s) => s.power);
+  const locked = useOS((s) => s.locked);
+  const brightness = useOS((s) => s.brightness);
+  const nightLight = useOS((s) => s.nightLight);
 
-  const apps = lightsOn && !found.includes('lights') ? APPS : [...APPS, { id: 'nightshift' as VictusApp, label: 'Night Shift', glyph: '☾' }];
-  const current = apps.find((a) => a.id === app);
+  useOsEffects();
 
   return (
-    <div className="app victus">
-      <header className="os-bar">
-        <span className="os-brand">victus</span>
-        <span className="os-app">{current?.label ?? 'Desktop'}</span>
-        <span className="os-right">
-          <button className="os-pill" onClick={() => setHints((h) => !h)} aria-expanded={hints} title="Discoveries">
-            ✦ {found.length}/{ALL_DISCOVERIES.length}
-          </button>
-          <button className="os-pill" onClick={toggleSound} aria-pressed={soundOn}>
-            {soundOn ? 'Sound on' : 'Sound off'}
-          </button>
-          <span className="os-clock" title={`${profile.city} time`}>
-            {day} · {time} <small>{profile.city}</small>
-          </span>
-        </span>
-      </header>
+    <div className="app winos">
+      {power === 'off' ? <PowerOff /> : power === 'restarting' ? <Booting /> : locked ? <LockScreen /> : <Desktop />}
+      <div className="winos-dim" style={{ opacity: 1 - brightness }} aria-hidden />
+      {nightLight && <div className="winos-night" aria-hidden />}
+    </div>
+  );
+}
 
-      {hints && (
-        <div className="os-pop" role="dialog" aria-label="Discoveries">
-          <strong>Discoveries</strong>
-          <ul>
-            {ALL_DISCOVERIES.map((d) => (
-              <li key={d} className={found.includes(d) ? 'got' : ''}>
-                <span>{found.includes(d) ? '✦' : '·'}</span> {HINTS[d]}
-              </li>
-            ))}
-          </ul>
-          <button className="ghost" onClick={() => setHints(false)}>
-            Close
-          </button>
-        </div>
-      )}
+/** Side effects tying the OS to the rest of the desk. */
+function useOsEffects() {
+  const volume = useOS((s) => s.volume);
+  useEffect(() => {
+    setVolume(volume);
+  }, [volume]);
+  const found = useDesk((s) => s.discoveries);
+  const seen = useRef(found);
+  useEffect(() => {
+    const fresh = found.filter((d) => !seen.current.includes(d));
+    seen.current = found;
+    fresh.forEach((d) => useOS.getState().notify('Discovery found', FOUND[d]));
+  }, [found]);
+}
 
-      <main className="os-desktop">
-        <div className={`wallpaper${app ? ' behind' : ''}`} aria-hidden>
-          <span>{profile.name}</span>
-          <small>{profile.oneLiner}</small>
-        </div>
-        {app && current && (
-          <section className="os-window" aria-label={current.label}>
-            <header className="win-bar">
-              <span>{current.label}</span>
-              <button className="win-close" onClick={() => openApp(null)} aria-label={`Close ${current.label}`}>
-                ×
-              </button>
-            </header>
-            <div className="win-body">
-              {app === 'domtu' && <DomtuApp />}
-              {app === 'playground' && <PlaygroundApp />}
-              {app === 'about' && <AboutApp />}
-              {app === 'contact' && <ContactApp />}
-              {app === 'experiments' && <ExperimentsApp />}
-              {app === 'nightshift' && <NightShiftApp />}
-            </div>
-          </section>
-        )}
-      </main>
+function PowerOff() {
+  return (
+    <div className="winos-off">
+      <button className="winos-power" onClick={() => useOS.getState().powerOn()} data-autofocus="" aria-label="Power on">
+        <Icon name="power" size="2.2em" />
+      </button>
+      <span>Press to power on</span>
+    </div>
+  );
+}
 
-      <nav className="os-dock" aria-label="Apps">
-        {apps.map((a, i) => (
-          <button key={a.id} className={app === a.id ? 'on' : ''} onClick={() => openApp(a.id)} data-autofocus={i === 0 ? '' : undefined}>
-            <span className="glyph" aria-hidden>
-              {a.glyph}
-            </span>
-            <span>{a.label}</span>
-          </button>
+function Booting() {
+  return (
+    <div className="winos-boot" role="status">
+      <Icon name="start" size="4em" />
+      <div className="winos-spinner" aria-hidden>
+        {Array.from({ length: 5 }, (_, i) => (
+          <i key={i} style={{ animationDelay: `${i * 0.12}s` }} />
         ))}
-      </nav>
+      </div>
+      <span className="sr-only">Starting</span>
+    </div>
+  );
+}
+
+function LockScreen() {
+  const now = useNow();
+  const wallpaper = useOS((s) => s.wallpaper);
+  const [out, setOut] = useState(false);
+  const unlock = () => {
+    if (out) return;
+    setOut(true);
+    setTimeout(() => useOS.getState().unlock(), 380);
+  };
+  return (
+    <div
+      className={`winos-lock${out ? ' out' : ''}`}
+      onClick={unlock}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') return;
+        e.preventDefault();
+        unlock();
+      }}
+    >
+      <Wallpaper index={wallpaper} />
+      <div className="lock-clock">
+        <span className="lock-time">{bigTime.format(now)}</span>
+        <span className="lock-date">{longDate.format(now)}</span>
+        <span className="lock-where">{profile.city}</span>
+      </div>
+      <button className="lock-hint" data-autofocus="" onClick={unlock}>
+        <span className="lock-avatar">P</span>
+        <strong>{profile.name}</strong>
+        <span>Click or press any key to sign in</span>
+      </button>
+    </div>
+  );
+}
+
+function Desktop() {
+  const wins = useOS((s) => s.wins);
+  const panel = useOS((s) => s.panel);
+  const wallpaper = useOS((s) => s.wallpaper);
+  const launch = useOS((s) => s.launch);
+  const mobile = useDesk((s) => s.mobile);
+  const lightsOn = useDesk((s) => s.lightsOn);
+  const found = useDesk((s) => s.discoveries);
+  const ref = useRef<HTMLDivElement>(null);
+  const [snap, setSnap] = useState<Rect | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
+  const [refresh, setRefresh] = useState(0);
+
+  const icons = useMemo(() => (lightsOn && !found.includes('lights') ? DESKTOP : [...DESKTOP, { app: 'nightshift' as AppId }]), [lightsOn, found]);
+
+  // Welcome note, once per session.
+  useEffect(() => {
+    if (useOS.getState().notes.length === 0) useOS.getState().notify('Welcome', 'Double-click an icon to open it. Drag windows by their title bar, and snap them to an edge.');
+  }, []);
+
+  // Esc closes an open menu or flyout first; only then does it take you back to the desk.
+  // Capture phase on window, so it runs before the desk's global key handler wherever focus is.
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !(ctxRef.current || useOS.getState().panel)) return;
+      e.preventDefault();
+      setCtx(null);
+      useOS.getState().setPanel(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
+  const openIcon = (app: AppId) => {
+    setSel(null);
+    openApp(launch, app);
+  };
+
+  const menuAt = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const box = ref.current!.getBoundingClientRect();
+    // Client coordinates → layout coordinates (the screen may be a projected 3D plane).
+    const sx = ref.current!.offsetWidth / box.width;
+    const sy = ref.current!.offsetHeight / box.height;
+    setCtx({ x: (e.clientX - box.left) * sx, y: (e.clientY - box.top) * sy });
+    useOS.getState().setPanel(null);
+  };
+
+  return (
+    <div className="winos-root">
+      <div
+        className="winos-desktop"
+        ref={ref}
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) {
+            setSel(null);
+            setCtx(null);
+            useOS.getState().setPanel(null);
+          }
+        }}
+        onContextMenu={(e) => e.target === e.currentTarget && menuAt(e)}
+      >
+        <Wallpaper index={wallpaper} />
+        <ul className="winos-icons" key={refresh} onContextMenu={menuAt}>
+          {icons.map(({ app, label }) => (
+            <li key={app}>
+              <button
+                className={sel === app ? 'sel' : ''}
+                onClick={() => (mobile ? openIcon(app) : setSel(app))}
+                onDoubleClick={() => openIcon(app)}
+                onKeyDown={(e) => e.key === 'Enter' && openIcon(app)}
+                onContextMenu={(e) => e.stopPropagation()}
+              >
+                <Icon name={APPS[app].icon} size="2.6em" />
+                <span>{label ?? APPS[app].title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {wins.map((w) => {
+          const def = APPS[w.app];
+          const C = def.Component;
+          return (
+            <Window key={w.id} win={w} title={w.app === 'notepad' && w.arg ? `${w.arg} — Notepad` : def.title} icon={def.icon} desktop={ref} onSnapPreview={setSnap}>
+              {def.doc ? (
+                <div className="win-doc">
+                  <C win={w} />
+                </div>
+              ) : (
+                <C win={w} />
+              )}
+            </Window>
+          );
+        })}
+
+        {snap && <div className="winos-snap" style={{ left: `${snap.x * 100}%`, top: `${snap.y * 100}%`, width: `${snap.w * 100}%`, height: `${snap.h * 100}%` }} />}
+
+        {ctx && <ContextMenu at={ctx} close={() => setCtx(null)} refresh={() => setRefresh((r) => r + 1)} />}
+        {panel === 'start' && <StartMenu />}
+        {panel === 'quick' && <QuickSettings />}
+        {(panel === 'calendar' || panel === 'notifications') && <NotificationCentre />}
+      </div>
+      <Taskbar />
+    </div>
+  );
+}
+
+let untitled = 0;
+
+function ContextMenu({ at, close, refresh }: { at: { x: number; y: number }; close: () => void; refresh: () => void }) {
+  const launch = useOS((s) => s.launch);
+  const item = (icon: IconName, label: string, fn: () => void) => (
+    <button
+      role="menuitem"
+      onClick={() => {
+        fn();
+        close();
+      }}
+    >
+      <Icon name={icon} size="1.1em" /> {label}
+    </button>
+  );
+  return (
+    <div className="winos-ctx" role="menu" style={{ left: at.x, top: at.y }} onPointerDown={(e) => e.stopPropagation()}>
+      {item('restart', 'Refresh', refresh)}
+      <hr />
+      {item('image', 'Personalise', () => launch('settings', 'personalization', APPS.settings.size))}
+      {item('lighting', 'Lighting', () => launch('settings', 'lighting', APPS.settings.size))}
+      {item('terminal', 'Open in Terminal', () => openApp(launch, 'terminal'))}
+      <hr />
+      {item('file', 'New text document', () => launch('notepad', `Untitled${untitled++ ? ` ${untitled}` : ''}.txt`, APPS.notepad.size))}
+    </div>
+  );
+}
+
+function Taskbar() {
+  const wins = useOS((s) => s.wins);
+  const focus = useOS((s) => s.focus);
+  const panel = useOS((s) => s.panel);
+  const unread = useOS((s) => s.unread);
+  const volume = useOS((s) => s.volume);
+  const soundOn = useDesk((s) => s.soundOn);
+  const { togglePanel, taskbarClick, launch } = useOS.getState();
+  const now = useNow();
+
+  const running = wins.map((w) => w.app).filter((a) => !PINNED_TASKBAR.includes(a));
+  const items = [...PINNED_TASKBAR, ...running.filter((a, i) => running.indexOf(a) === i)];
+
+  const click = (app: AppId) => {
+    if (!wins.some((w) => w.app === app)) return openApp(launch, app);
+    taskbarClick(app);
+  };
+
+  return (
+    <footer className="winos-taskbar">
+      <div className="tb-center">
+        <button className={`tb-btn tb-start${panel === 'start' ? ' on' : ''}`} onClick={() => togglePanel('start')} aria-label="Start" aria-expanded={panel === 'start'}>
+          <Icon name="start" size="1.6em" />
+        </button>
+        <button
+          className="tb-search"
+          onClick={() => {
+            togglePanel('start');
+            setTimeout(() => document.querySelector<HTMLInputElement>('.sm-search input')?.focus({ preventScroll: true }), 30);
+          }}
+        >
+          <Icon name="search" size="1.1em" /> <span>Search</span>
+        </button>
+        {items.map((app) => {
+          const w = wins.find((x) => x.app === app);
+          const active = w && focus === w.id && !w.min;
+          return (
+            <button key={app} className={`tb-btn${w ? ' running' : ''}${active ? ' active' : ''}`} onClick={() => click(app)} title={APPS[app].title} aria-label={APPS[app].title}>
+              <Icon name={APPS[app].icon} size="1.6em" />
+            </button>
+          );
+        })}
+      </div>
+      <div className="tb-tray">
+        <button className={`tb-tray-btn tb-quick${panel === 'quick' ? ' on' : ''}`} onClick={() => togglePanel('quick')} aria-label="Quick settings">
+          <Icon name="wifi" size="1.05em" />
+          <Icon name={soundOn && volume > 0 ? 'volume' : 'mute'} size="1.05em" />
+          <Icon name="plug" size="1.05em" />
+        </button>
+        <button className={`tb-tray-btn tb-clock${panel === 'calendar' ? ' on' : ''}`} onClick={() => togglePanel('calendar')} aria-label="Calendar and notifications">
+          <span>
+            {timeFmt.format(now)}
+            <br />
+            {dateFmt.format(now).replaceAll('/', '-')}
+          </span>
+          <span className="tb-bell">
+            <Icon name="bell" size="1.05em" />
+            {unread > 0 && <em>{unread}</em>}
+          </span>
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+type Hit = { key: string; icon: IconName; title: string; sub: string; go: () => void };
+
+function StartMenu() {
+  const launch = useOS((s) => s.launch);
+  const [q, setQ] = useState('');
+  const [powerMenu, setPowerMenu] = useState(false);
+  const { lock, restart, shutdown } = useOS.getState();
+
+  const hits = useMemo<Hit[]>(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return [];
+    const apps = (Object.keys(APPS) as AppId[])
+      .filter((a) => a !== 'nightshift' && APPS[a].title.toLowerCase().includes(t))
+      .map((a) => ({ key: a, icon: APPS[a].icon, title: APPS[a].title, sub: APPS[a].kind === 'game' ? 'Game' : 'App', go: () => openApp(launch, a) }));
+    const projs = projects
+      .filter((p) => `${p.name} ${p.kind}`.toLowerCase().includes(t))
+      .map((p) => ({ key: p.id, icon: 'link' as IconName, title: p.name, sub: p.kind, go: () => launch('browser', `desk://projects/${p.id}`, APPS.browser.size) }));
+    const docs = Object.keys(documents)
+      .filter((n) => n.toLowerCase().includes(t) || documents[n].toLowerCase().includes(t))
+      .map((n) => ({ key: n, icon: 'file' as IconName, title: n, sub: 'Document', go: () => launch('notepad', n, APPS.notepad.size) }));
+    const web = { key: 'web', icon: 'search' as IconName, title: `Search this desk for “${q.trim()}”`, sub: 'Browser', go: () => launch('browser', `desk://search/${encodeURIComponent(q.trim())}`, APPS.browser.size) };
+    return [...apps, ...projs, ...docs, web].slice(0, 9);
+  }, [q, launch]);
+
+  return (
+    <div className="winos-flyout winos-start" role="dialog" aria-label="Start" onPointerDown={(e) => e.stopPropagation()}>
+      <label className="sm-search">
+        <Icon name="search" size="1.1em" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search for apps, projects and documents"
+          aria-label="Search"
+          onKeyDown={(e) => e.key === 'Enter' && hits[0]?.go()}
+        />
+      </label>
+      {q ? (
+        <div className="sm-results">
+          <h3>Best matches</h3>
+          {hits.map((h) => (
+            <button key={h.key} onClick={h.go}>
+              <Icon name={h.icon} size="1.6em" />
+              <span>
+                <strong>{h.title}</strong>
+                <small>{h.sub}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <>
+          <h3>Pinned</h3>
+          <div className="sm-grid">
+            {PINNED_START.map((a) => (
+              <button key={a} onClick={() => openApp(launch, a)}>
+                <Icon name={APPS[a].icon} size="2em" />
+                <span>{APPS[a].title}</span>
+              </button>
+            ))}
+          </div>
+          <h3>Recommended</h3>
+          <div className="sm-rec">
+            {projects.slice(0, 6).map((p) => (
+              <button key={p.id} onClick={() => launch('browser', `desk://projects/${p.id}`, APPS.browser.size)}>
+                <Icon name="link" size="1.6em" />
+                <span>
+                  <strong>{p.name}</strong>
+                  <small>{p.kind}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <footer className="sm-foot">
+        <button className="sm-user" onClick={() => openApp(launch, 'about')}>
+          <span className="lock-avatar small">P</span> {profile.name}
+        </button>
+        <div className="sm-power-wrap">
+          {powerMenu && (
+            <div className="sm-power-menu" role="menu">
+              <button role="menuitem" onClick={lock}>
+                <Icon name="lock" size="1.1em" /> Lock
+              </button>
+              <button role="menuitem" onClick={restart}>
+                <Icon name="restart" size="1.1em" /> Restart
+              </button>
+              <button role="menuitem" onClick={shutdown}>
+                <Icon name="power" size="1.1em" /> Shut down
+              </button>
+            </div>
+          )}
+          <button className="sm-power" aria-label="Power" aria-expanded={powerMenu} onClick={() => setPowerMenu((p) => !p)}>
+            <Icon name="power" size="1.2em" />
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function QuickSettings() {
+  const os = useOS();
+  const desk = useDesk();
+  const rgb = useRgb();
+  const tile = (on: boolean, icon: IconName, label: string, fn: () => void, sub?: string) => (
+    <button className={`qs-tile${on ? ' on' : ''}`} aria-pressed={on} onClick={fn}>
+      <Icon name={icon} size="1.2em" />
+      <span>{label}</span>
+      {sub && <small>{sub}</small>}
+    </button>
+  );
+  const modeLabel = RGB_MODES.find((m) => m.id === rgb.mode)?.label ?? rgb.mode;
+  return (
+    <div className="winos-flyout winos-quick" role="dialog" aria-label="Quick settings" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="qs-tiles">
+        {tile(desk.lightsOn, 'lightsout', 'Room lights', desk.toggleLights)}
+        {tile(os.nightLight, 'moon', 'Night light', () => os.set({ nightLight: !os.nightLight }))}
+        {tile(desk.soundOn, desk.soundOn ? 'volume' : 'mute', 'Sound', desk.toggleSound, desk.soundOn ? 'On' : 'Off')}
+        {tile(rgb.mode !== 'off', 'lighting', 'RGB', () => {
+          const m = rgb.cycleMode();
+          desk.toast(`Lighting: ${RGB_MODES.find((x) => x.id === m)?.label ?? m}`);
+        }, modeLabel)}
+      </div>
+      <label className="qs-slider">
+        <Icon name="sun" size="1.1em" />
+        <input type="range" min={0.35} max={1} step={0.01} value={os.brightness} onChange={(e) => os.set({ brightness: +e.target.value })} aria-label="Brightness" />
+      </label>
+      <label className="qs-slider">
+        <Icon name={os.volume > 0 ? 'volume' : 'mute'} size="1.1em" />
+        <input type="range" min={0} max={1} step={0.01} value={os.volume} onChange={(e) => os.set({ volume: +e.target.value })} aria-label="Volume" />
+      </label>
+      <footer className="qs-foot">
+        <span>
+          <Icon name="plug" size="1em" /> Plugged in
+        </span>
+        <button aria-label="Lighting settings" onClick={() => os.launch('settings', 'lighting', APPS.settings.size)}>
+          <Icon name="settings" size="1.1em" />
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+function NotificationCentre() {
+  const notes = useOS((s) => s.notes);
+  const found = useDesk((s) => s.discoveries);
+  const now = useNow(30000);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now).map((p) => [p.type, p.value]));
+  const y = +parts.year;
+  const m = +parts.month - 1;
+  const today = +parts.day;
+  const first = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7; // Monday first
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m, 1)));
+
+  return (
+    <div className="winos-flyout winos-notes" role="dialog" aria-label="Notifications and calendar" onPointerDown={(e) => e.stopPropagation()}>
+      <section className="nc-card">
+        <header>
+          <strong>Notifications</strong>
+          {notes.length > 0 && (
+            <button className="link" onClick={() => useOS.setState({ notes: [] })}>
+              Clear all
+            </button>
+          )}
+        </header>
+        {notes.length === 0 ? (
+          <p className="muted">No new notifications</p>
+        ) : (
+          notes.map((n) => (
+            <article key={n.id} className="nc-note">
+              <strong>{n.title}</strong>
+              <p>{n.body}</p>
+            </article>
+          ))
+        )}
+        <h4>
+          Discoveries {found.length}/{ALL_DISCOVERIES.length}
+        </h4>
+        <ul className="nc-disc">
+          {ALL_DISCOVERIES.map((d) => (
+            <li key={d} className={found.includes(d) ? 'got' : ''}>
+              <span aria-hidden>{found.includes(d) ? '✦' : '·'}</span> {HINTS[d]}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="nc-card nc-cal">
+        <header>
+          <strong>{longDate.format(now)}</strong>
+        </header>
+        <p className="nc-month">{monthName}</p>
+        <div className="nc-grid">
+          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+            <b key={d}>{d}</b>
+          ))}
+          {Array.from({ length: first }, (_, i) => (
+            <span key={`e${i}`} />
+          ))}
+          {Array.from({ length: days }, (_, i) => (
+            <span key={i} className={i + 1 === today ? 'today' : ''}>
+              {i + 1}
+            </span>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

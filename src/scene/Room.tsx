@@ -5,6 +5,8 @@ import { RoundedBox } from '@react-three/drei';
 import { desk, mat, palette } from '../config/desk';
 import { useDesk } from '../state/store';
 import { rig } from './rig';
+import { rgbSample } from '../rgb/rgb';
+import { Color } from 'three';
 import { makeGlowTexture, makeWoodTexture } from './textures';
 
 /** Wall, floor, the desk itself, the mat, and the white LED strip that washes the wall. */
@@ -17,11 +19,20 @@ export function Room() {
   const floorY = -desk.legHeight;
   const backZ = -desk.depth;
 
+  const c = useMemo(() => new Color(), []);
   useFrame(() => {
-    const l = rig.light;
-    if (washRef.current) washRef.current.intensity = 6 * l;
-    if (glowRef.current) glowRef.current.opacity = 0.32 * l;
-    if (stripRef.current) stripRef.current.color.setScalar(0.25 + 0.75 * l);
+    // The desk strip is an RGB zone: it stays lit when the room lights go off.
+    rgbSample('desk', 0, c);
+    const intro = Math.min(1, rig.light * 3);
+    if (washRef.current) {
+      washRef.current.color.copy(c);
+      washRef.current.intensity = 6 * intro;
+    }
+    if (glowRef.current) {
+      glowRef.current.color.copy(c);
+      glowRef.current.opacity = 0.3 * intro;
+    }
+    if (stripRef.current) stripRef.current.color.copy(c).multiplyScalar(intro);
   });
 
   const toggle = (e: ThreeEvent<MouseEvent>) => {

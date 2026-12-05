@@ -41,7 +41,22 @@ export const monitors: Record<'work' | 'takes', { x: number; z: number; yaw: num
   takes: { x: 0.47, z: -0.58, yaw: -0.32 },
 };
 
-/** HP Victus 15.6" — active area ≈ 344 × 194 mm; sits on a low stand. */
+/**
+ * Large laptop cooling stand (fans underneath, not visible). Tilted top plate
+ * with a perforated metal deck, front ledges and an RGB rim.
+ */
+export const stand = {
+  width: 0.43,
+  depth: 0.32,
+  frontH: 0.032,
+  /** Deck tilt, raising the back (radians, ~11°). */
+  tilt: 0.19,
+  thickness: 0.022,
+  x: 0,
+  z: -0.49,
+} as const;
+
+/** HP Victus 15.6" — active area ≈ 344 × 194 mm; sits on the cooling stand. */
 export const laptop = {
   glassW: 0.344,
   glassH: 0.194,
@@ -52,14 +67,24 @@ export const laptop = {
   lidT: 0.006,
   /** Lid opening angle from horizontal (radians, ~105°). */
   lidAngle: 1.83,
-  standH: 0.06,
-  x: 0,
-  z: -0.46,
 } as const;
 
-export const keyboard = { x: -0.04, z: -0.2, unit: 0.019, gap: 0.0016, capH: 0.008, plateH: 0.018 } as const;
+/**
+ * Desk props. ⚠ Placeholders: Priyanshu asked for props; which ones are really on
+ * his desk will come from the photographs. Set `show: false` to remove one.
+ */
+export const props = {
+  headset: { show: true, x: -0.66, z: -0.36, yaw: 0.5 },
+  plant: { show: true, x: -0.7, z: -0.68 },
+  moonLamp: { show: true, x: 0.68, z: -0.64 },
+  mug: { show: true, x: 0.6, z: -0.3 },
+  phone: { show: true, x: -0.55, z: -0.12, yaw: -0.25 },
+} as const;
 
-export const mouse = { x: 0.37, z: -0.2 } as const;
+/** Tenkeyless gaming keyboard: floating keys over a metal plate, rear feet out (~3°). */
+export const keyboard = { x: -0.04, z: -0.17, unit: 0.019, gap: 0.0016, capH: 0.009, plateH: 0.016, tilt: 0.055, backExtra: 0.018 } as const;
+
+export const mouse = { x: 0.37, z: -0.17 } as const;
 
 /** Black & white theme (Priyanshu, 5 Dec 2026): everything black, all light white. */
 export const palette = {

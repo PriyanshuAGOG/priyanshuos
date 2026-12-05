@@ -23,6 +23,8 @@ export interface KeyDef {
   cx: number;
   cy: number;
   w: number;
+  /** 0 = function row … 5 = bottom row (drives the sculpted keycap profile). */
+  row: number;
 }
 
 export const LAYOUT_W = 18.25;
@@ -40,7 +42,7 @@ export const keys: KeyDef[] = (() => {
         continue;
       }
       const [code, label, w = 1] = k;
-      out.push({ code, label, cx: x + w / 2, cy: y, w });
+      out.push({ code, label, cx: x + w / 2, cy: y, w, row: r });
       x += w;
     }
   });

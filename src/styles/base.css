@@ -398,3 +398,214 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- HUD lighting panel & toast ---------- */
+.hud-panel {
+  position: absolute;
+  top: 70px;
+  right: 24px;
+  width: 340px;
+  max-height: calc(100% - 180px);
+  overflow: auto;
+  pointer-events: auto;
+  background: rgba(12, 12, 12, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: fadeIn 0.2s both;
+}
+.hud-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.hud-panel header button {
+  background: none;
+  border: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+.hud-panel-note {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+.hud-toast {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  transform: translate(-50%, -8px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.hud-toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (max-width: 760px) {
+  .hud-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    top: 64px;
+    max-height: calc(100% - 200px);
+  }
+}
+
+/* ---------- lighting controls (HUD + laptop Settings) ---------- */
+.lighting {
+  display: grid;
+  gap: 1em;
+}
+.lighting fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lighting fieldset:disabled {
+  opacity: 0.4;
+}
+.lighting legend {
+  font-size: 0.78em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.6;
+  margin-bottom: 0.5em;
+  padding: 0;
+}
+.lt-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4em;
+}
+.lighting .lt-modes button {
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  padding: 0.55em 0.3em;
+  border-radius: 0.6em;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.85em;
+}
+.lighting .lt-modes button[aria-pressed='true'] {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.lt-prev {
+  width: 2.2em;
+  height: 0.5em;
+  border-radius: 1em;
+  background: #fff;
+}
+.lt-breathing {
+  animation: ltBreath 2s ease-in-out infinite;
+}
+.lt-spectrum {
+  animation: ltHue 4s linear infinite;
+  background: #f33;
+}
+.lt-wave {
+  background: linear-gradient(90deg, #f33, #fd3, #3f6, #3cf, #63f, #f3c);
+  background-size: 200% 100%;
+  animation: ltWave 2.5s linear infinite;
+}
+.lt-reactive {
+  background: radial-gradient(circle, #fff 30%, #333 70%);
+}
+.lt-off {
+  background: #333;
+}
+@keyframes ltBreath {
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes ltHue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes ltWave {
+  to {
+    background-position: -200% 0;
+  }
+}
+.lt-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  align-items: center;
+}
+.lighting .lt-swatches > button {
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  padding: 0;
+}
+.lighting .lt-swatches > button[aria-pressed='true'] {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.lt-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.85em;
+}
+.lt-custom input {
+  width: 1.9em;
+  height: 1.9em;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.lt-sliders {
+  display: grid;
+  gap: 0.6em;
+}
+.lt-sliders label {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  align-items: center;
+  font-size: 0.9em;
+}
+.lt-sliders label.off {
+  opacity: 0.4;
+}
+.lt-sliders input {
+  accent-color: #fff;
+}
+.lt-zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4em 1em;
+  font-size: 0.9em;
+}
+.lt-zones label {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+.lt-zones input {
+  accent-color: #fff;
+}
+.lighting .lt-reset {
+  justify-self: start;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 0.4em 1em;
+  background: none;
+  font-size: 0.85em;
+}

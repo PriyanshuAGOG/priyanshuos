@@ -34,6 +34,34 @@ export function ScreenSurface({ id, height, light = 1.2 }: { id: ScreenId; heigh
     [],
   );
 
+  // Fresnel reflection on the glass: stronger at grazing angles, gone when leaning in.
+  const fresnel = useMemo(
+    () =>
+      new ShaderMaterial({
+        uniforms: { uOpacity: { value: 1 } },
+        vertexShader: /* glsl */ `
+          varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+          void main(){
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vN = normalize(mat3(modelMatrix) * normal);
+            vV = normalize(cameraPosition - wp.xyz);
+            vUv = uv;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform float uOpacity; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+          void main(){
+            float f = pow(1.0 - abs(dot(vN, vV)), 4.0);
+            float top = smoothstep(0.2, 1.0, vUv.y) * 0.04;
+            float a = (0.012 + 0.22 * f + top) * uOpacity;
+            gl_FragColor = vec4(vec3(0.92), a);
+          }`,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  );
+
   const outline = useMemo(() => {
     const t = 0.0035;
     const o = 0.0025;
@@ -76,6 +104,7 @@ export function ScreenSurface({ id, height, light = 1.2 }: { id: ScreenId; heigh
     const glareOpacity = (isFocus ? 1 - rig.focus : 1) * (0.07 + h * 0.05) * power;
     (glareRef.current!.material as MeshBasicMaterial).opacity = glareOpacity;
     (outlineRef.current!.material as MeshBasicMaterial).opacity = h * 0.85;
+    fresnel.uniforms.uOpacity.value = (isFocus ? 1 - rig.focus : 1) * Math.max(0.3, power);
     if (lightRef.current) lightRef.current.intensity = light * power;
   });
 
@@ -103,6 +132,9 @@ export function ScreenSurface({ id, height, light = 1.2 }: { id: ScreenId; heigh
       <mesh ref={glareRef} position-z={0.0006} raycast={() => null}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial map={glare} transparent opacity={0.07} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh position-z={0.0007} material={fresnel} raycast={() => null}>
+        <planeGeometry args={[width, height]} />
       </mesh>
       <mesh ref={dimRef} position-z={0.0004} raycast={() => null}>
         <planeGeometry args={[width, height]} />

@@ -1,10 +1,12 @@
 import { experiments } from '../../../content/experiments';
 import { useDesk } from '../../../state/store';
+import { APPS } from '../os/apps';
+import { useOS } from '../os/osStore';
 
 export function ExperimentsApp() {
-  const openApp = useDesk((s) => s.openApp);
+  const launch = useOS((s) => s.launch);
   const back = useDesk((s) => s.back);
-  const run = (a: 'playground' | 'domtu' | 'keyboard') => (a === 'keyboard' ? back() : openApp(a));
+  const run = (a: 'playground' | 'domtu' | 'keyboard') => (a === 'keyboard' ? back() : a === 'playground' ? launch('shipit', undefined, APPS.shipit.size) : launch('domtu', undefined, APPS.domtu.size));
 
   return (
     <div className="experiments">

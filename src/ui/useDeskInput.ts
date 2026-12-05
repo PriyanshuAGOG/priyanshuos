@@ -24,6 +24,8 @@ export function useDeskInput() {
         if (!e.repeat) keyClick();
       }
       const s = useDesk.getState();
+      // The laptop OS (menus, games) claims keys it handles by calling preventDefault.
+      if (e.defaultPrevented) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === 'Escape') {
