@@ -5,13 +5,17 @@ Every screen on the desk is real, live HTML:
 
 | Device | Screen | What it holds |
 |---|---|---|
-| LG monitor, left | **Work** | The nine projects as cards or an index, each with a case study |
-| LG monitor, right | **Takes** | An editorial reader for posts (placeholders until Priyanshu supplies posts) |
-| HP Victus laptop | **Desktop** | An original Windows 11-style desktop: lock screen, windows, taskbar, Start, apps and four games |
+| LG 24" monitor, left | **Work** | The desktop OS, with **Projects** open maximised: the nine projects as cards or an index, each with a case study |
+| LG 24" monitor, right | **Takes** | The desktop OS, with **Takes** open maximised: an editorial reader (placeholders until Priyanshu supplies posts) |
+| HP Victus laptop | **Desktop** | The same original Windows 11-style OS: lock screen, windows, taskbar, Start, apps and games |
+| Phone | **Phone** | An original Android-style phone: Mail, WhatsApp, YouTube, LinkedIn, Projects, Takes, a desk remote and more |
+
+The three big screens are one computer: minimise Projects or Takes and you are on that monitor's desktop, and one
+panorama wallpaper runs across all three. Above the setup, Priyanshu's name glows as a neon sign.
 
 ![The desk](docs/screenshots/desk-overview.webp)
 
-Click a screen, or press **1**, **2** or **3**, and the camera leans in until that screen becomes the page. Press **Esc** or use **Back to the desk** to return.
+Click a screen, or press **1**, **2**, **3** or **4**, and the camera leans in until that screen becomes the page. Press **Esc** or use **Back to the desk** to return.
 
 ## Run it
 
@@ -53,34 +57,46 @@ src/
 `Director` projects the four corners of each glass and maps the DOM onto them with a CSS `matrix3d` homography
 (`lib/homography.ts`).
 
-**Lean-in without a jump.** On desktop each screen's DOM is laid out at exactly the largest 16:9 box that fits the
+**Proportions.** The monitors are 24" 16:9 panels (531 × 299 mm of glass). The laptop is taken as a 17.3" panel
+(382 × 215 mm) — an assumption until the exact model is confirmed. It sits on a raised stand whose height is
+*solved* (`standFrontH` in `config/desk.ts`) so the top of the open lid is level with the tops of the monitors.
+
+**Lean-in without a jump.** On desktop each screen's DOM is laid out at exactly the largest box of that screen's shape that fits the
 viewport (×0.94, so a sliver of bezel stays visible). The camera's focus distance is solved so the glass projects to
 that same box. When the move ends the transform is the identity, the HTML layer is raised above the canvas, and the
 screen is an ordinary, scrollable and selectable page. On phones the screen instead cross-fades into a full-screen
 responsive layout.
 
-**Black and white by default, RGB on request.** Everything physical is black, and every light starts white. Visitors can
-change that the way a real setup works: see *Lighting* below.
+**Everything on the desk can be handled.** Drag the mug, headphones, plant, moon lamp or phone around the desk
+(press, then move). Click instead of dragging and each one does something: sip the coffee (and refill it when it's
+empty), lift the headphones off their stand (that turns site sound on), switch the moon lamp, rustle the plant, or
+pick up the phone. The props are stand-ins until photographs of the real ones arrive.
 
 ## Lighting (RGB)
 
-Six lighting zones: the keyboard (per key), the mouse (wheel, logo, base ring and underglow), the laptop keyboard, the
-cooling stand (fans and rim), the monitor backlights (they wash the wall) and the desk strip. One store drives them all
+Seven lighting zones: the keyboard (per key, with a glow under every cap), the mouse (side strips, split line, wheel,
+logo and underglow), the laptop keyboard, the stand, the monitor backlights (they wash the wall), the desk strip and
+the neon name sign. One store drives them all
 (`src/rgb/rgb.ts`), saved in `localStorage` so a visitor's choice survives a reload.
 
 - **Effects:** Static, Breathing, Spectrum, Wave (sweeps across the desk from left to right), Reactive (lights up as
   you type) and Off. You can also set the colour, brightness and speed, and switch each zone on or off.
-- **Default:** static white, so the desk keeps its black-and-white look until someone changes it.
+- **Default:** a rainbow wave across the whole desk. *Reset to default* brings it back.
+- **The neon sign** is a monoline script (Sacramento, SIL Open Font Licence) drawn as one glowing tube with a
+  white-hot core. It glows warm amber by default. It can follow the desk effect instead (the wave runs along the
+  letters), take any colour, or switch off — from the Lighting panel's *Name sign* section, the phone, the laptop's
+  widgets, or by clicking the sign itself (own colour → desk effect → off).
 - **Where to control it:**
   - the **Lighting** button at the top of the page;
   - the knob on the keyboard (cycles the effect);
   - clicking the mouse (cycles the colour);
-  - the laptop's Settings → Lighting and its quick settings;
+  - the laptop's Settings → Lighting, its quick settings and widgets;
+  - the phone: pull down the status bar, or open **Desk remote**;
   - the Terminal: `rgb wave`, `rgb #ff3366`, `lights off`.
 
-## The laptop OS
+## The desktop OS (three screens)
 
-The HP Victus runs an **original** Windows 11-style desktop, built for this site in `src/screens/victus/os/`. It looks
+The HP Victus and both monitors run one **original** Windows 11-style desktop, built for this site in `src/screens/victus/os/`. It looks
 and behaves like the real thing, but it contains no Microsoft code, logos, wallpapers, icons or product names. The
 Start button is a "P" monogram, and every icon and wallpaper is drawn here.
 
@@ -93,8 +109,14 @@ Start button is a "P" monogram, and every icon and wallpaper is drawn here.
 
 Building the shell natively kept the bundle small and the legal position clean.
 
+- **Three displays:** each screen has its own desktop and taskbar. New windows open on the screen you are using.
+  Hover a window's maximise button for **snap layouts** (halves, two-thirds, thirds, quarters) and **Move to** another
+  screen. **Task View** (taskbar) shows every window on every screen and brings any of them to this one. The monitors
+  open with Projects and Takes maximised; the desktop icons reopen them anywhere.
+- **Panorama wallpaper:** one original dusk landscape (hills, a fort wall, a sun behind the laptop, a moon on the
+  right) cut into three by the real positions and sizes of the glass, so it lines up across the bezels.
 - **Shell:**
-  - power on and off, restart and lock;
+  - power on and off, restart and lock (lock and power affect all three screens);
   - a lock screen with the time and date in Jaipur;
   - desktop icons (double-click to open, right-click for a context menu);
   - windows you can move, resize from any edge or corner, snap to the left or right half, and maximise by dragging to
@@ -102,13 +124,15 @@ Building the shell natively kept the bundle small and the legal position clean.
   - a centred taskbar showing running apps;
   - Start with search across apps, projects and documents;
   - quick settings: room lights, night light, sound, RGB, brightness and volume;
-  - a calendar and notification centre.
+  - a calendar and notification centre;
+  - **Widgets**: the time in Jaipur, what's being built and learned, desk lighting, discoveries.
 - **Apps:**
   - **File Explorer:** a virtual disk generated from `src/content`;
   - **Browser:** `desk://` pages for every project, with external sites opened in a real tab and never iframed;
   - **Notepad:** edits are saved in this browser;
   - **Terminal:** `help`, `ls`, `cat`, `open`, `deskfetch`, `rgb`…;
-  - **Settings**, **Photos**, **Calculator**;
+  - **Settings**, **Photos**, **Calculator**, **Paint** (save as PNG);
+  - **Task Manager:** frame rate, memory and cores measured live in your browser, plus End task for any window;
   - **Mail:** composes a `mailto:` link and sends nothing itself;
   - **Domtu**, still idle;
   - **About**, **Experiments**, and **Night Shift** (hidden until the light switch is found).
@@ -116,6 +140,19 @@ Building the shell natively kept the bundle small and the legal position clean.
   - The OS shows no battery percentage, Wi-Fi network or hardware specs that weren't supplied.
   - About this device and `deskfetch` say "not supplied yet" for the CPU and GPU.
   - It never shows an alert that imitates a real OS or browser warning.
+
+### Web games
+
+`src/content/webgames.ts` lists browser pages the desk can run **full screen**: no window frame, address bar or tabs,
+the taskbar hidden. A slim bar slides down from the top edge to minimise or close. Today it holds one entry, a
+fan-made GTA VI page, with an original icon.
+
+- The page runs in a sandboxed frame without `allow-popups` or `allow-top-navigation`, so it cannot open pop-up ads or
+  redirect the desk. Ads drawn *inside* the page itself cannot be removed from here: no web page can filter another
+  site's content inside a frame.
+- Some sites refuse to be framed. If a page has not loaded after a few seconds, the player offers to open it in a new tab.
+- The entry is marked unverified: it could not be loaded from the build environment.
+- Only add pages whose owners allow it, and use original icons, not game publishers' logos.
 
 ### Games
 
@@ -130,6 +167,24 @@ genres but do not reproduce any specific game.
 | **Ship It** | One-button runner | Jump the bugs and get the build through test and deploy to production |
 
 ![The laptop desktop](docs/screenshots/victus-desktop.webp)
+
+## The phone
+
+Click the phone on the desk (or press **4**) to pick it up. It runs an original Android-style shell
+(`src/screens/phone/`), with no Google or vendor artwork:
+
+- **Shell:** a lock screen (tap the fingerprint), a home screen with search and a dock, an app drawer, Back / Home /
+  Recents buttons (Backspace also goes back), and a pull-down quick-settings shade that drives the real desk: room
+  lights, RGB effect, the neon sign, sound, the moon lamp, keyboard lighting, brightness and colour.
+- **Apps:**
+  - **Mail** drafts a message to Priyanshu and hands it to your own mail app;
+  - **WhatsApp** opens a `wa.me` chat with Priyanshu (number in `profile.whatsapp`), with a message you can edit first;
+  - **YouTube** says no channel is linked until `profile.youtube` is set;
+  - **LinkedIn** opens his profile;
+  - **Projects**, **Takes**, **Gallery**;
+  - **Desk remote** has every lighting control and jumps to any screen;
+  - **Clock** (world clock and stopwatch), **Calculator**, **Mines**, **Settings**.
+- On phones, the phone fills the screen when you lean in.
 
 ## Updating the desk when the real photographs arrive
 

@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { SCREEN_ASPECT, screenLabels, type ScreenId } from '../config/desk';
+import { SCREEN_IDS, screenAspect, screenLabels, type ScreenId } from '../config/desk';
 import { screenBox } from '../lib/homography';
 import { screenSlots } from '../lib/screens';
 import { useDesk } from '../state/store';
-import { TakesApp } from './takes/TakesApp';
+import { PhoneOS } from './phone/PhoneOS';
 import { VictusOS } from './victus/VictusOS';
-import { WorkApp } from './work/WorkApp';
 
-const IDS: ScreenId[] = ['work', 'takes', 'victus'];
 
 /** Design size on mobile, where the viewport box would be too small to lay out a desktop UI. */
 const MOBILE_DESIGN = { w: 1280, h: 720 };
+const MOBILE_PHONE = { w: 390, h: 845 };
 
 function useViewport() {
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -33,14 +32,17 @@ export function ScreenLayer() {
   const focus = useDesk((s) => s.focus);
   const mobile = useDesk((s) => s.mobile);
   const vp = useViewport();
-  const box = screenBox(vp.w, vp.h, SCREEN_ASPECT);
-  const layout = mobile ? MOBILE_DESIGN : { w: box.w, h: box.h };
+  const layoutOf = (id: ScreenId) => {
+    if (mobile) return id === 'phone' ? MOBILE_PHONE : MOBILE_DESIGN;
+    const box = screenBox(vp.w, vp.h, screenAspect[id]);
+    return { w: box.w, h: box.h };
+  };
   const raised = phase === 'focused';
 
   return (
     <div className={`screen-layer${raised ? ' raised' : ''}`}>
-      {IDS.map((id) => (
-        <ScreenHost key={id} id={id} w={layout.w} h={layout.h} active={raised && focus === id} flat={mobile && raised && focus === id} />
+      {SCREEN_IDS.map((id) => (
+        <ScreenHost key={id} id={id} w={layoutOf(id).w} h={layoutOf(id).h} active={raised && focus === id} flat={mobile && raised && focus === id} />
       ))}
     </div>
   );
@@ -81,9 +83,10 @@ function ScreenHost({ id, w, h, active, flat }: { id: ScreenId; w: number; h: nu
       role="region"
       aria-label={`${label.app} — ${label.device}`}
     >
-      {id === 'work' && <WorkApp />}
-      {id === 'takes' && <TakesApp />}
-      {id === 'victus' && <VictusOS />}
+      {id === 'work' && <VictusOS display="work" />}
+      {id === 'takes' && <VictusOS display="takes" />}
+      {id === 'victus' && <VictusOS display="victus" />}
+      {id === 'phone' && <PhoneOS />}
     </div>
   );
 }

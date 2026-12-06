@@ -2,7 +2,7 @@ import { RGB_MODES, RGB_SWATCHES, RGB_ZONES, useRgb } from './rgb';
 
 /** Shared lighting UI: used by the HUD panel and by Settings → Lighting on the laptop. */
 export function LightingControls({ compact = false }: { compact?: boolean }) {
-  const { mode, color, speed, brightness, zones, set, toggleZone, reset } = useRgb();
+  const { mode, color, speed, brightness, zones, sign, set, toggleZone, setSign, reset } = useRgb();
   const usesColor = mode === 'static' || mode === 'breathing' || mode === 'reactive';
   const usesSpeed = mode !== 'static' && mode !== 'off';
   return (
@@ -51,8 +51,34 @@ export function LightingControls({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Name sign</legend>
+        <div className="lt-modes">
+          <button aria-pressed={zones.sign && !sign.follow} onClick={() => setSign({ follow: false })}>
+            <i className="lt-prev lt-static" style={{ background: sign.color }} aria-hidden />
+            Own colour
+          </button>
+          <button aria-pressed={zones.sign && sign.follow} onClick={() => setSign({ follow: true })}>
+            <i className="lt-prev lt-wave" aria-hidden />
+            Desk effect
+          </button>
+          <button aria-pressed={!zones.sign} onClick={() => zones.sign && toggleZone('sign')}>
+            <i className="lt-prev lt-off" aria-hidden />
+            Off
+          </button>
+        </div>
+        <div className="lt-swatches">
+          {['#ffb238', ...RGB_SWATCHES].map((c) => (
+            <button key={c} style={{ background: c }} aria-label={`Sign colour ${c}`} aria-pressed={!sign.follow && sign.color.toLowerCase() === c} onClick={() => setSign({ color: c, follow: false })} />
+          ))}
+          <label className="lt-custom">
+            <input type="color" value={sign.color} onChange={(e) => setSign({ color: e.target.value, follow: false })} aria-label="Custom sign colour" />
+            Custom
+          </label>
+        </div>
+      </fieldset>
       <button className="lt-reset" onClick={reset}>
-        Reset to white
+        Reset to default
       </button>
     </div>
   );

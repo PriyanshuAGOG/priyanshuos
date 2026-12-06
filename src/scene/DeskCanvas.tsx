@@ -9,6 +9,7 @@ import { Laptop } from './Laptop';
 import { Lights } from './Lights';
 import { Monitor } from './Monitor';
 import { Mouse } from './Mouse';
+import { NameSign } from './NameSign';
 import { Props } from './Props';
 import { Room } from './Room';
 
@@ -47,6 +48,7 @@ export default function DeskCanvas({ onReady }: { onReady: () => void }) {
         <Keyboard />
         <Mouse />
         <Props />
+        <NameSign />
         <ContactShadows position={[0, 0.0034, -0.38]} scale={[1.7, 0.78]} far={0.35} blur={2.2} opacity={0.55} resolution={mobile ? 512 : 1024} frames={1} />
         <Director />
         <Ready onReady={onReady} />

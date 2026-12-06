@@ -1,10 +1,9 @@
-import { screenLabels, type ScreenId } from '../config/desk';
+import { SCREEN_IDS, screenLabels } from '../config/desk';
 import { profile } from '../content/profile';
 import { useEffect, useState } from 'react';
 import { useDesk } from '../state/store';
 import { LightingControls } from '../rgb/LightingControls';
 
-const IDS: ScreenId[] = ['work', 'takes', 'victus'];
 
 /** Always-available controls layered above the scene. */
 export function Hud({ onPlain }: { onPlain: () => void }) {
@@ -79,7 +78,7 @@ export function Hud({ onPlain }: { onPlain: () => void }) {
 
       {atDesk && (
         <nav className="hud-switch" aria-label="Screens">
-          {IDS.map((id) => (
+          {SCREEN_IDS.map((id) => (
             <button key={id} onClick={() => focusScreen(id)} className={hovered === id ? 'hot' : ''}>
               {!mobile && <kbd>{screenLabels[id].key}</kbd>}
               <span>{screenLabels[id].app}</span>
@@ -88,7 +87,7 @@ export function Hud({ onPlain }: { onPlain: () => void }) {
           ))}
         </nav>
       )}
-      {atDesk && <p className="hud-hint">{mobile ? 'Tap a screen to lean in.' : 'Click a screen to lean in — or press 1, 2 or 3.'}</p>}
+      {atDesk && <p className="hud-hint">{mobile ? 'Tap a screen to lean in.' : 'Click a screen to lean in — or press 1–4.'}</p>}
     </div>
   );
 }

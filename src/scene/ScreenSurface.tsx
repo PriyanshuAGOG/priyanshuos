@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { MeshBasicMaterial, NoBlending, ShaderMaterial, Shape, ShapeGeometry, type Mesh } from 'three';
-import { SCREEN_ASPECT, type ScreenId } from '../config/desk';
+import { screenAspect, type ScreenId } from '../config/desk';
 import { screenSlots } from '../lib/screens';
+import { dragGuard } from '../state/props';
 import { useDesk } from '../state/store';
 import { damp, rig } from './rig';
 import { makeGlareTexture } from './textures';
@@ -16,7 +17,7 @@ import { makeGlareTexture } from './textures';
 let glare: ReturnType<typeof makeGlareTexture> | null = null;
 
 export function ScreenSurface({ id, height, light = 1.2 }: { id: ScreenId; height: number; light?: number }) {
-  const width = height * SCREEN_ASPECT; // exact 16:9 so the focused hand-off is pixel-exact
+  const width = height * screenAspect[id]; // exact aspect so the focused hand-off is pixel-exact
   const glassRef = useRef<Mesh>(null);
   const dimRef = useRef<Mesh>(null);
   const glareRef = useRef<Mesh>(null);
@@ -120,6 +121,7 @@ export function ScreenSurface({ id, height, light = 1.2 }: { id: ScreenId; heigh
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
+    if (performance.now() < dragGuard.until) return;
     document.body.style.cursor = '';
     useDesk.getState().focusScreen(id);
   };

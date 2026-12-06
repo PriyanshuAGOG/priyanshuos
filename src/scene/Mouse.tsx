@@ -150,7 +150,25 @@ export function Mouse() {
       if (hit) pt.copy(hit.point);
       return { pt, ang };
     });
-    return { split, edge, ring, wheelZ, wheelY, dpiZ, dpiY: topAt(0, dpiZ), logoZ, logoY: topAt(0, logoZ), side };
+    // RGB light strips sweeping along both sides (a gaming-mouse signature)
+    const strip = (sx: number) =>
+      new TubeGeometry(
+        new CatmullRomCurve3(
+          Array.from({ length: 24 }, (_, i) => {
+            const s = 0.12 + (i / 23) * 0.8;
+            const z = sz(s);
+            const y = 0.006 + lerpTable(HEIGHT, s) * H * 0.32;
+            ray.set(new Vector3(sx * 0.2, y, z), new Vector3(-sx, 0, 0));
+            const hit = ray.intersectObject(shellMesh)[0];
+            return hit ? hit.point.clone().add(new Vector3(sx * 0.0004, 0, 0)) : new Vector3(sx * W * 0.4, y, z);
+          }),
+        ),
+        96,
+        0.0009,
+        8,
+      );
+    const strips = [strip(-1), strip(1)];
+    return { split, edge, ring, strips, wheelZ, wheelY, dpiZ, dpiY: topAt(0, dpiZ), logoZ, logoY: topAt(0, logoZ), side };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shellMesh]);
 
@@ -161,7 +179,10 @@ export function Mouse() {
     () => new MeshBasicMaterial({ map: glowTexture(), color: '#fff', transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }),
     [],
   );
-  const shellMat = useMemo(() => new MeshStandardMaterial({ color: palette.mouse, roughness: 0.42, metalness: 0.02 }), []);
+  const shellMat = useMemo(() => new MeshStandardMaterial({ color: palette.mouse, roughness: 0.3, metalness: 0.15 }), []);
+  const splitMat = useMemo(() => new MeshBasicMaterial({ color: '#fff', toneMapped: false }), []);
+  const stripMats = useMemo(() => [0, 1].map(() => new MeshBasicMaterial({ color: '#fff', toneMapped: false })), []);
+  const dpiMats = useMemo(() => [0, 1, 2].map(() => new MeshBasicMaterial({ color: '#fff', toneMapped: false })), []);
   const c = useMemo(() => new Color(), []);
   const group = useRef<import('three').Group>(null);
 
@@ -171,8 +192,23 @@ export function Mouse() {
     ringMat.color.copy(c);
     logoMat.color.copy(c);
     rgbSample('mouse', x - 0.02, wheelMat.color);
-    glowMat.color.copy(c).multiplyScalar(0.55);
+    glowMat.color.copy(c).multiplyScalar(0.7);
+    rgbSample('mouse', x - W / 2, stripMats[0].color);
+    rgbSample('mouse', x + W / 2, stripMats[1].color);
+    rgbSample('mouse', x + 0.01, splitMat.color);
+    dpiMats.forEach((m, i) => rgbSample('mouse', x - 0.01 + i * 0.01, m.color));
   });
+
+  const cable = useMemo(() => {
+    const pts = [
+      new Vector3(0, 0.008, -L / 2 + 0.002),
+      new Vector3(0, 0.006, -L / 2 - 0.03),
+      new Vector3(-0.02, 0.0035, -L / 2 - 0.12),
+      new Vector3(0.03, 0.0035, -L / 2 - 0.26),
+      new Vector3(0.02, 0.0035, -L / 2 - 0.42),
+    ];
+    return new TubeGeometry(new CatmullRomCurve3(pts), 80, 0.0016, 8);
+  }, []);
 
   // Clicking the mouse cycles the lighting colour, like the DPI/lighting button on a real one.
   const onClick = (e: ThreeEvent<MouseEvent>) => {
@@ -193,11 +229,22 @@ export function Mouse() {
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}
       />
-      <mesh geometry={parts.split}>
-        <meshStandardMaterial color="#9c9c9c" roughness={0.7} />
-      </mesh>
+      <mesh geometry={parts.split} material={splitMat} />
       <mesh geometry={parts.edge}>
-        <meshStandardMaterial color="#9c9c9c" roughness={0.7} />
+        <meshStandardMaterial color="#000" roughness={0.7} />
+      </mesh>
+      {parts.strips.map((g, i) => (
+        <mesh key={i} geometry={g} material={stripMats[i]} />
+      ))}
+      {/* DPI stage LEDs */}
+      {dpiMats.map((m, i) => (
+        <mesh key={i} position={[0.0045, parts.dpiY + 0.0002, parts.dpiZ - 0.003 + i * 0.003]} rotation-x={-Math.PI / 2} material={m}>
+          <circleGeometry args={[0.0007, 12]} />
+        </mesh>
+      ))}
+      {/* paracord-style cable to the PC */}
+      <mesh geometry={cable} castShadow>
+        <meshStandardMaterial color="#121212" roughness={0.9} />
       </mesh>
       <mesh geometry={parts.ring} material={ringMat} />
 
@@ -231,7 +278,7 @@ export function Mouse() {
       {/* side buttons */}
       {parts.side.map(({ pt }, i) => (
         <RoundedBox key={i} args={[0.004, 0.006, 0.014]} radius={0.0018} smoothness={3} position={[pt.x - 0.0008, pt.y, pt.z]}>
-          <meshStandardMaterial color="#d8d8d6" roughness={0.35} />
+          <meshStandardMaterial color="#1c1c1e" roughness={0.25} metalness={0.4} />
         </RoundedBox>
       ))}
 
