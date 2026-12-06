@@ -171,17 +171,81 @@ function Desktop({ display }: { display: Display }) {
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   useEffect(() => {
+    // Only the screen you are leaning into listens to the keyboard.
+    const mine = () => {
+      const d = useDesk.getState();
+      return d.phase === 'focused' && d.focus === display;
+    };
+    let winTap = false;
     const onKey = (e: KeyboardEvent) => {
       const os = useOS.getState();
       const myPanel = os.panel && os.panelDisplay === display;
-      if (e.key !== 'Escape' || !(ctxRef.current || myPanel)) return;
-      e.preventDefault();
-      setCtx(null);
-      if (myPanel) os.setPanel(null);
+      if (e.key === 'Meta' || e.key === 'OS') {
+        winTap = true;
+        return;
+      }
+      winTap = false;
+      if (e.key !== 'Escape') return;
+      if (ctxRef.current || myPanel) {
+        e.preventDefault();
+        setCtx(null);
+        if (myPanel) os.setPanel(null);
+        os.setPeek(null);
+        return;
+      }
+      // Esc over a full-screen game minimises the game first (like leaving full screen).
+      const game = os.wins.find((w) => w.display === display && APPS[w.app].kiosk && !w.min);
+      if (game && mine()) {
+        e.preventDefault();
+        os.minimize(game.id);
+        os.setPeek(null);
+      }
+    };
+    // Tapping the Windows / Command key on its own opens Start, as on a real PC.
+    // (On Windows the system may also catch that key; the taskbar's Start button always works.)
+    const onKeyUp = (e: KeyboardEvent) => {
+      if ((e.key === 'Meta' || e.key === 'OS') && winTap && mine()) {
+        useOS.getState().togglePanel('start', display);
+        useOS.getState().setPeek(display);
+      }
+      winTap = false;
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
   }, [display]);
+
+  // Touchpad gestures on the wallpaper. Browsers never see three-finger swipes (the
+  // operating system keeps them), so the two-finger version does the same job:
+  // swipe up = Task View, swipe down = show the desktop.
+  const swipe = useRef({ sum: 0, t: 0, fired: 0 });
+  const onDesktopWheel = (e: React.WheelEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.win, .winos-flyout, .winos-taskview, .winos-ctx, .webgame')) return;
+    const now = performance.now();
+    const g = swipe.current;
+    if (now - g.t > 700) g.sum = 0;
+    g.t = now;
+    if (now - g.fired < 900) return;
+    g.sum += e.deltaY;
+    if (g.sum < -140) {
+      g.fired = now;
+      g.sum = 0;
+      const os = useOS.getState();
+      // Over a full-screen game, Task View also minimises the game, like leaving full screen.
+      os.wins.filter((w) => w.display === display && APPS[w.app].kiosk && !w.min).forEach((w) => os.minimize(w.id));
+      os.setPeek(null);
+      os.openPanel('taskview', display);
+    } else if (g.sum > 140) {
+      g.fired = now;
+      g.sum = 0;
+      useOS.getState().showDesktop(display);
+    }
+  };
+  const peek = useOS((s) => s.peek === display);
 
   const openIcon = (app: AppId, arg?: string) => {
     setSel(null);
@@ -200,7 +264,7 @@ function Desktop({ display }: { display: Display }) {
   };
 
   return (
-    <div className="winos-root">
+    <div className={`winos-root${kiosk ? ' kiosk-on' : ''}${kiosk && (peek || panel) ? ' kiosk-peek' : ''}`} onWheel={onDesktopWheel}>
       <div
         className="winos-desktop"
         ref={ref}
@@ -430,7 +494,13 @@ function Taskbar({ display }: { display: Display }) {
   };
 
   return (
-    <footer className="winos-taskbar">
+    <footer
+      className="winos-taskbar"
+      onPointerLeave={() => {
+        // A taskbar that peeked over a full-screen game hides again when the pointer leaves it.
+        if (!useOS.getState().panel) useOS.getState().setPeek(null);
+      }}
+    >
       <button className={`tb-btn tb-widgets${panel === 'widgets' ? ' on' : ''}`} onClick={() => togglePanel('widgets')} aria-label="Widgets">
         <Icon name="widgets" size="1.4em" />
         <span>{profile.city}</span>

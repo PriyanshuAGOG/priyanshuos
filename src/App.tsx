@@ -6,7 +6,13 @@ import { IndexFallback } from './ui/IndexFallback';
 import { Intro } from './ui/Intro';
 import { useDeskInput } from './ui/useDeskInput';
 
-const DeskCanvas = lazy(() => import('./scene/DeskCanvas'));
+const DeskCanvas = lazy(() => {
+  useDesk.getState().setLoadStep(1);
+  return import('./scene/DeskCanvas').then((m) => {
+    useDesk.getState().setLoadStep(2);
+    return m;
+  });
+});
 
 function hasWebGL() {
   try {
@@ -40,7 +46,12 @@ export default function App() {
   const [plain, setPlain] = useState(() => location.hash === '#plain');
   const setPhase = useDesk((s) => s.setPhase);
   const onReady = useCallback(() => {
-    if (useDesk.getState().phase === 'loading') setPhase('intro');
+    useDesk.getState().setLoadStep(3);
+    // Let the last step register and the name finish drawing before the curtain lifts.
+    const wait = Math.max(700, 2700 - performance.now());
+    setTimeout(() => {
+      if (useDesk.getState().phase === 'loading') setPhase('intro');
+    }, wait);
   }, [setPhase]);
 
   useEffect(() => {

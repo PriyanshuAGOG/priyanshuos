@@ -192,42 +192,186 @@ kbd {
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.6));
-  transition: opacity 0.9s var(--ease), visibility 0s 0.9s;
+  background:
+    radial-gradient(60% 45% at 50% 46%, rgba(255, 170, 60, 0.1), transparent 70%),
+    radial-gradient(ellipse at center, #0b0a0d 0%, #050506 70%);
+  transition: opacity 1.1s var(--ease), visibility 0s 1.1s;
+}
+/* The desk is ready: the curtain becomes a vignette and fades while the camera moves in. */
+.intro.lifting {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.55));
+  transition: background 1.2s var(--ease), opacity 1.1s var(--ease);
+}
+.intro.lifting .intro-stage {
+  opacity: 0;
+  transform: translateY(-3vh) scale(0.96);
+  transition: opacity 1.4s var(--ease) 0.6s, transform 1.8s var(--ease) 0.6s;
 }
 .intro.gone {
   opacity: 0;
   visibility: hidden;
 }
-.intro-card {
-  text-align: center;
-  animation: introCard 4.2s var(--ease) both;
+.intro-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(720px, 90vw);
 }
-.intro-card h1 {
-  font-family: var(--mono);
-  font-weight: 500;
-  letter-spacing: 0.4em;
-  font-size: clamp(28px, 5vw, 64px);
-  margin: 0.2em 0 0.3em 0.4em;
+.intro-neon {
+  width: min(620px, 86vw);
+  height: auto;
+  overflow: visible;
 }
-.intro-eyebrow,
-.intro-name {
+.intro-neon text {
+  font-family: 'Sacramento', cursive;
+  font-size: 150px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  opacity: 0;
+}
+.neon-tube {
+  stroke: #ffb238;
+  stroke-width: 6;
+}
+.neon-core {
+  stroke: #fff6e0;
+  stroke-width: 1.8;
+}
+/* The tube is "bent" (drawn), then strikes: two flickers and a steady glow. */
+.intro-neon.on text {
+  opacity: 1;
+  animation:
+    neonDraw 2.1s cubic-bezier(0.55, 0.1, 0.3, 1) 0.15s forwards,
+    neonStrike 2.4s linear 2.2s both;
+}
+.intro-neon.on .neon-tube {
+  animation:
+    neonDraw 2.1s cubic-bezier(0.55, 0.1, 0.3, 1) 0.15s forwards,
+    neonStrike 2.4s linear 2.2s both,
+    neonHum 3.2s ease-in-out 4.6s infinite;
+}
+@keyframes neonDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes neonStrike {
+  0%,
+  6% {
+    opacity: 0.35;
+  }
+  8% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.25;
+  }
+  16%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes neonHum {
+  50% {
+    opacity: 0.88;
+  }
+}
+.intro-title {
   margin: 0;
-  color: var(--muted);
-  letter-spacing: 0.08em;
-}
-.intro-name {
-  font-family: var(--serif);
-  font-size: clamp(20px, 2.4vw, 30px);
-  color: #fff;
-  letter-spacing: 0;
-}
-.intro-loading {
-  position: absolute;
-  bottom: 40px;
-  color: var(--muted);
+  display: flex;
+  gap: 12px;
+  align-items: center;
   font-family: var(--mono);
   font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0;
+  animation: introUp 0.9s var(--ease) 0.6s forwards;
+}
+.intro-title span:last-child {
+  letter-spacing: 0.12em;
+}
+.intro-title i {
+  font-style: normal;
+  color: #ffb238;
+}
+@keyframes introUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-progress {
+  width: min(360px, 80vw);
+  margin-top: 18px;
+  opacity: 0;
+  animation: introUp 0.9s var(--ease) 0.9s forwards;
+  transition: opacity 0.6s var(--ease);
+}
+.intro-progress.done {
+  opacity: 0 !important;
+}
+.intro-bar {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.intro-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff7a1a, #ffb238, #fff2d0);
+  box-shadow: 0 0 12px #ffb238;
+  transition: width 0.7s var(--ease);
+}
+.intro-progress ol {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.32);
+}
+.intro-progress li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  transition: color 0.4s;
+}
+.intro-progress li b {
+  width: 1em;
+  text-align: center;
+  font-weight: 400;
+}
+.intro-progress li.ok {
+  color: rgba(255, 255, 255, 0.75);
+}
+.intro-progress li.ok b {
+  color: #ffb238;
+}
+.intro-progress li.now {
+  color: #fff;
+}
+.intro-progress li.now b::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffb238;
+  box-shadow: 0 0 8px #ffb238;
+  animation: neonHum 0.9s ease-in-out infinite;
 }
 .intro-skip {
   position: absolute;
@@ -240,18 +384,20 @@ kbd {
   padding: 8px 16px;
   color: #fff;
 }
-@keyframes introCard {
-  0% {
-    opacity: 0;
-    transform: translateY(8px);
+@media (prefers-reduced-motion: reduce) {
+  .intro-neon.on text {
+    animation: none !important;
+    stroke-dashoffset: 0;
   }
-  15%,
-  70% {
-    opacity: 1;
-    transform: none;
+}
+@media (max-width: 560px) {
+  .intro-title {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
   }
-  100% {
-    opacity: 0;
+  .intro-title i {
+    display: none;
   }
 }
 @keyframes fadeIn {

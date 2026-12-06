@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import {
   AdditiveBlending,
   DoubleSide,
+  ExtrudeGeometry,
   LatheGeometry,
   MeshBasicMaterial,
   Shape,
@@ -13,7 +14,6 @@ import {
   type MeshStandardMaterial,
   type PointLight,
 } from 'three';
-import { RoundedBox } from '@react-three/drei';
 import { phone as phoneSpec, props } from '../config/desk';
 import { rgbSample } from '../rgb/rgb';
 import { useProps } from '../state/props';
@@ -314,16 +314,54 @@ function Mug() {
  * The phone lies face-up next to the keyboard. Its screen is a live DOM screen
  * (id "phone") like the monitors: click it to lean in and use it.
  */
+/** A rounded rectangle in the XY plane, centred on the origin. */
+function roundedRect(w: number, h: number, r: number) {
+  const s = new Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+const PHONE_CORNER = 0.0085; // plan-view corner radius of the body, like a current flagship
+
 function PhoneDevice() {
   const p = props.phone;
   const { bodyW, bodyL, bodyT, glassH } = phoneSpec;
   const tap = () => useDesk.getState().focusScreen('phone');
+  const bevel = 0.0012;
+  const body = useMemo(() => {
+    const g = new ExtrudeGeometry(roundedRect(bodyW - bevel * 2, bodyL - bevel * 2, PHONE_CORNER - bevel), {
+      depth: bodyT - bevel * 2,
+      bevelEnabled: true,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 4,
+      curveSegments: 16,
+    });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, bevel, 0);
+    return g;
+  }, [bodyW, bodyL, bodyT]);
+  const front = useMemo(() => {
+    const g = new ShapeGeometry(roundedRect(bodyW - 0.0016, bodyL - 0.0016, PHONE_CORNER - 0.0008), 16);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, [bodyW, bodyL]);
   return (
     <Draggable id="phone" radius={0.06} onTap={tap}>
       <group position-y={0.003} rotation-y={p.yaw}>
-        <RoundedBox args={[bodyW, bodyT, bodyL]} radius={0.0036} smoothness={4} position-y={bodyT / 2} castShadow receiveShadow>
+        <mesh geometry={body} castShadow receiveShadow>
           <meshPhysicalMaterial color="#0b0b0c" roughness={0.18} metalness={0.6} clearcoat={1} clearcoatRoughness={0.1} />
-        </RoundedBox>
+        </mesh>
         {/* side buttons */}
         <mesh position={[bodyW / 2 + 0.0004, bodyT / 2, -0.03]}>
           <boxGeometry args={[0.001, 0.0022, 0.018]} />
@@ -333,19 +371,13 @@ function PhoneDevice() {
           <boxGeometry args={[0.001, 0.0022, 0.03]} />
           <meshStandardMaterial color="#222" metalness={0.8} roughness={0.3} />
         </mesh>
-        {/* black glass front, then the live screen */}
-        <mesh rotation-x={-Math.PI / 2} position-y={bodyT + 0.0002}>
-          <planeGeometry args={[bodyW - 0.002, bodyL - 0.002]} />
+        {/* black glass front (same rounded outline as the body), then the live screen; the screen draws its own punch-hole camera */}
+        <mesh geometry={front} position-y={bodyT + 0.0002}>
           <meshStandardMaterial color="#020202" roughness={0.05} metalness={0.3} />
         </mesh>
         <group rotation-x={-Math.PI / 2} position-y={bodyT + 0.0005}>
           <ScreenSurface id="phone" height={glassH} light={0.25} />
         </group>
-        {/* punch-hole camera */}
-        <mesh rotation-x={-Math.PI / 2} position={[0, bodyT + 0.0009, -bodyL / 2 + 0.008]}>
-          <circleGeometry args={[0.0019, 20]} />
-          <meshBasicMaterial color="#000" />
-        </mesh>
       </group>
     </Draggable>
   );

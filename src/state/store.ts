@@ -13,6 +13,8 @@ export const ALL_DISCOVERIES: Discovery[] = ['typed', 'domtu', 'shipped', 'light
 
 interface DeskState {
   phase: Phase;
+  /** Real loading progress for the opening screen: page → 3D engine → desk built. */
+  loadStep: 0 | 1 | 2 | 3;
   focus: ScreenId | null;
   hovered: ScreenId | null;
   /** Monotonic counter → camera rig restarts its tween when it changes. */
@@ -31,6 +33,7 @@ interface DeskState {
   toastMsg: { text: string; id: number } | null;
 
   setPhase: (p: Phase) => void;
+  setLoadStep: (n: 0 | 1 | 2 | 3) => void;
   setHovered: (id: ScreenId | null) => void;
   focusScreen: (id: ScreenId) => void;
   back: () => void;
@@ -54,6 +57,7 @@ const loadDiscoveries = (): Discovery[] => {
 
 export const useDesk = create<DeskState>((set, get) => ({
   phase: 'loading',
+  loadStep: 0,
   focus: null,
   hovered: null,
   transitionId: 0,
@@ -67,6 +71,9 @@ export const useDesk = create<DeskState>((set, get) => ({
   toastMsg: null,
 
   setPhase: (phase) => set({ phase }),
+  setLoadStep: (n) => {
+    if (n > get().loadStep) set({ loadStep: n });
+  },
   setHovered: (hovered) => {
     if (get().hovered !== hovered) set({ hovered });
   },

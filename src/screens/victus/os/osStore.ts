@@ -72,6 +72,8 @@ interface OS {
   active: Display;
   /** Which display's Start / quick settings / calendar is open. */
   panelDisplay: Display;
+  /** A full-screen game is showing and the visitor reached the bottom edge: the taskbar slides up over it. */
+  peek: Display | null;
   wins: Win[];
   focus: number | null;
   zTop: number;
@@ -95,6 +97,11 @@ interface OS {
   setPanel: (p: Panel) => void;
   togglePanel: (p: Exclude<Panel, null>, display?: Display) => void;
   setActive: (d: Display) => void;
+  setPeek: (d: Display | null) => void;
+  /** Minimise every window on a display (like Win+D). */
+  showDesktop: (d: Display) => void;
+  /** Open a panel on a specific display (used by gestures and shortcuts). */
+  openPanel: (p: Exclude<Panel, null>, d: Display) => void;
   set: (p: Partial<Pick<OS, 'brightness' | 'nightLight' | 'volume' | 'wallpaper' | 'unread'>>) => void;
   unlock: (d: Display) => void;
   /** Locks every display (like locking the PC). */
@@ -119,6 +126,7 @@ export const useOS = create<OS>((set, get) => ({
   locked: { ...UNLOCKED_MONITORS },
   active: 'victus',
   panelDisplay: 'victus',
+  peek: null,
   wins: seed(),
   focus: null,
   zTop: 1,
@@ -210,6 +218,11 @@ export const useOS = create<OS>((set, get) => ({
       const same = s.panel === p && s.panelDisplay === d;
       return { panel: same ? null : p, panelDisplay: d, active: d, unread: p === 'notifications' ? 0 : s.unread };
     }),
+  setPeek: (peek) => {
+    if (get().peek !== peek) set({ peek });
+  },
+  showDesktop: (d) => set((s) => ({ wins: s.wins.map((w) => (w.display === d ? { ...w, min: true } : w)), focus: null, panel: null })),
+  openPanel: (p, d) => set({ panel: p, panelDisplay: d, active: d }),
   setActive: (active) => {
     if (get().active !== active) set({ active });
   },
