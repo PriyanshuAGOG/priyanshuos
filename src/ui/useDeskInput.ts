@@ -4,7 +4,7 @@ import { keyActivity, useDesk } from '../state/store';
 import { rig } from '../scene/rig';
 import type { ScreenId } from '../config/desk';
 
-const NUM: Record<string, ScreenId> = { Digit1: 'work', Digit2: 'takes', Digit3: 'victus', Numpad1: 'work', Numpad2: 'takes', Numpad3: 'victus' };
+const NUM: Record<string, ScreenId> = { Digit1: 'work', Digit2: 'takes', Digit3: 'victus', Digit4: 'phone', Numpad1: 'work', Numpad2: 'takes', Numpad3: 'victus', Numpad4: 'phone' };
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);

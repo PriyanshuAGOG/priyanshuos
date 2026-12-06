@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, MeshBasicMaterial, MeshStandardMaterial, type Group } from 'three';
 import { RoundedBox } from '@react-three/drei';
-import { laptop, palette, stand } from '../config/desk';
+import { laptop, palette, stand, standFrontH } from '../config/desk';
 import { rgbSample } from '../rgb/rgb';
 import { useDesk } from '../state/store';
 import { ScreenSurface } from './ScreenSurface';
@@ -44,7 +44,8 @@ function Fan({ x, z, r, ringMat }: { x: number; z: number; r: number; ringMat: M
  */
 export function Laptop() {
   const { glassH, baseW, baseD, baseH, lidH, lidT, lidAngle } = laptop;
-  const { width: sw, depth: sd, frontH, tilt, thickness: st } = stand;
+  const { width: sw, depth: sd, tilt, thickness: st } = stand;
+  const frontH = standFrontH;
 
   const kb = useMemo(() => makeLaptopKeyboardTexture(), []);
   const grille = useMemo(() => {
@@ -76,23 +77,34 @@ export function Laptop() {
 
   return (
     <group position={[stand.x, 0, stand.z]}>
-      {/* rear fold-out legs and front feet */}
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[s * (sw / 2 - 0.035), (backY - st) / 2, backZ + 0.03]} rotation-x={-0.12} castShadow>
-            <boxGeometry args={[0.02, backY - st, 0.012]} />
-            <meshStandardMaterial color="#0b0b0b" roughness={0.5} metalness={0.4} />
-          </mesh>
-          <mesh position={[s * (sw / 2 - 0.035), 0.004, backZ + 0.03]} castShadow>
-            <boxGeometry args={[0.03, 0.008, 0.03]} />
-            <meshStandardMaterial color="#090909" roughness={0.8} />
-          </mesh>
-          <mesh position={[s * (sw / 2 - 0.03), (frontH - st) / 2, sd / 2 - 0.03]} castShadow>
-            <boxGeometry args={[0.04, Math.max(0.004, frontH - st), 0.03]} />
-            <meshStandardMaterial color="#090909" roughness={0.8} />
-          </mesh>
-        </group>
+      {/* riser legs: four aluminium posts with feet and cross braces */}
+      {[-1, 1].map((sx) =>
+        [
+          [sd / 2 - 0.03, frontH - st],
+          [backZ + 0.03, backY - st],
+        ].map(([z, h], i) => (
+          <group key={`${sx}${i}`} position={[sx * (sw / 2 - 0.03), 0, z]}>
+            <mesh position-y={h / 2} castShadow>
+              <boxGeometry args={[0.018, h, 0.018]} />
+              <meshStandardMaterial color="#141416" roughness={0.35} metalness={0.75} />
+            </mesh>
+            <mesh position-y={0.004} castShadow>
+              <boxGeometry args={[0.034, 0.008, 0.034]} />
+              <meshStandardMaterial color="#080808" roughness={0.85} />
+            </mesh>
+          </group>
+        )),
+      )}
+      {[-1, 1].map((sx) => (
+        <mesh key={`b${sx}`} position={[sx * (sw / 2 - 0.03), 0.035, (sd / 2 - 0.03 + backZ + 0.03) / 2]} castShadow>
+          <boxGeometry args={[0.012, 0.012, sd / 2 - 0.03 - (backZ + 0.03)]} />
+          <meshStandardMaterial color="#141416" roughness={0.35} metalness={0.75} />
+        </mesh>
       ))}
+      <mesh position={[0, 0.035, backZ + 0.03]} castShadow>
+        <boxGeometry args={[sw - 0.06, 0.012, 0.012]} />
+        <meshStandardMaterial color="#141416" roughness={0.35} metalness={0.75} />
+      </mesh>
 
       {/* tilted deck, hinged at the front edge */}
       <group position={[0, frontH, sd / 2]} rotation-x={tilt}>

@@ -1,7 +1,16 @@
-import { useRef, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
 import { useDesk } from '../../../state/store';
 import { Icon, type IconName } from './icons';
-import { useOS, type Rect, type Win } from './osStore';
+import { DISPLAYS, useOS, type Display, type Rect, type Win } from './osStore';
+
+const SCREEN_NAME: Record<Display, string> = { work: 'Left monitor', victus: 'Laptop', takes: 'Right monitor' };
+/** Snap layouts offered when hovering the maximise button. */
+const LAYOUTS: { name: string; zones: Rect[] }[] = [
+  { name: 'Halves', zones: [{ x: 0, y: 0, w: 0.5, h: 1 }, { x: 0.5, y: 0, w: 0.5, h: 1 }] },
+  { name: 'Two thirds', zones: [{ x: 0, y: 0, w: 2 / 3, h: 1 }, { x: 2 / 3, y: 0, w: 1 / 3, h: 1 }] },
+  { name: 'Thirds', zones: [{ x: 0, y: 0, w: 1 / 3, h: 1 }, { x: 1 / 3, y: 0, w: 1 / 3, h: 1 }, { x: 2 / 3, y: 0, w: 1 / 3, h: 1 }] },
+  { name: 'Quarters', zones: [{ x: 0, y: 0, w: 0.5, h: 0.5 }, { x: 0.5, y: 0, w: 0.5, h: 0.5 }, { x: 0, y: 0.5, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }] },
+];
 
 const MIN_W = 0.22;
 const MIN_H = 0.2;
@@ -18,8 +27,10 @@ export function Window({
   icon,
   desktop,
   onSnapPreview,
+  contain,
   children,
 }: {
+  contain?: boolean;
   win: Win;
   title: string;
   icon: IconName;
@@ -27,7 +38,9 @@ export function Window({
   onSnapPreview: (r: Rect | null) => void;
   children: ReactNode;
 }) {
-  const { focusWin, close, minimize, toggleMax, setRect } = useOS.getState();
+  const { focusWin, close, minimize, toggleMax, setRect, moveTo } = useOS.getState();
+  const [snaps, setSnaps] = useState(false);
+  const hoverT = useRef(0);
   const focused = useOS((s) => s.focus === win.id);
   const mobile = useDesk((s) => s.mobile);
   const drag = useRef<{ px: number; py: number; r: Rect; dir: Dir | 'move'; snap: null | 'left' | 'right' | 'max'; wasMax: boolean } | null>(null);
@@ -125,11 +138,66 @@ export function Window({
             </svg>
           </button>
           {!mobile && (
-            <button aria-label={win.max ? 'Restore' : 'Maximise'} onClick={() => toggleMax(win.id)}>
-              <svg viewBox="0 0 10 10" width="0.7em" height="0.7em">
-                {win.max ? <path d="M3 1h6v6M1 3h6v6H1z" fill="none" stroke="currentColor" /> : <rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="currentColor" />}
-              </svg>
-            </button>
+            <span
+              className="win-maxwrap"
+              onMouseEnter={() => {
+                clearTimeout(hoverT.current);
+                hoverT.current = window.setTimeout(() => setSnaps(true), 450);
+              }}
+              onMouseLeave={() => {
+                clearTimeout(hoverT.current);
+                hoverT.current = window.setTimeout(() => setSnaps(false), 250);
+              }}
+            >
+              <button
+                aria-label={win.max ? 'Restore' : 'Maximise'}
+                onClick={() => {
+                  setSnaps(false);
+                  toggleMax(win.id);
+                }}
+              >
+                <svg viewBox="0 0 10 10" width="0.7em" height="0.7em">
+                  {win.max ? <path d="M3 1h6v6M1 3h6v6H1z" fill="none" stroke="currentColor" /> : <rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="currentColor" />}
+                </svg>
+              </button>
+              {snaps && (
+                <div className="win-snaps" role="menu" aria-label="Snap layouts">
+                  <div className="ws-layouts">
+                    {LAYOUTS.map((l) => (
+                      <div key={l.name} className="ws-layout" title={l.name}>
+                        {l.zones.map((z, i) => (
+                          <button
+                            key={i}
+                            role="menuitem"
+                            aria-label={`${l.name}, zone ${i + 1}`}
+                            style={{ left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${z.w * 100}%`, height: `${z.h * 100}%` }}
+                            onClick={() => {
+                              setSnaps(false);
+                              setRect(win.id, z, false);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="ws-move">
+                    <span>Move to</span>
+                    {DISPLAYS.filter((d) => d !== win.display).map((d) => (
+                      <button
+                        key={d}
+                        role="menuitem"
+                        onClick={() => {
+                          setSnaps(false);
+                          moveTo(win.id, d);
+                        }}
+                      >
+                        {SCREEN_NAME[d]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </span>
           )}
           <button className="close" aria-label="Close" onClick={() => close(win.id)}>
             <svg viewBox="0 0 10 10" width="0.7em" height="0.7em">
@@ -138,7 +206,7 @@ export function Window({
           </button>
         </div>
       </header>
-      <div className="win-content">{children}</div>
+      <div className={`win-content${contain ? ' contain' : ''}`}>{children}</div>
       {!max &&
         (['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as Dir[]).map((d) => (
           <div key={d} className={`win-rs rs-${d}`} onPointerDown={(e) => start(e, d)} onPointerMove={move} onPointerUp={end} />

@@ -10,7 +10,7 @@ export const rig = {
   /** Normalised pointer, -1..1, for parallax. */
   pointer: { x: 0, y: 0 },
   /** Per-screen hover highlight 0..1, damped. */
-  hover: { work: 0, takes: 0, victus: 0 } as Record<string, number>,
+  hover: { work: 0, takes: 0, victus: 0, phone: 0 } as Record<string, number>,
 };
 
 /** Frame-rate independent exponential damping. */

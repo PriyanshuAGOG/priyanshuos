@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import {
+  AdditiveBlending,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
@@ -22,6 +23,7 @@ import { rgbSample, useRgb, RGB_MODES } from '../rgb/rgb';
 import { keyActivity, useDesk } from '../state/store';
 import { keys, LAYOUT_H, LAYOUT_W } from './keyLayout';
 import { damp } from './rig';
+import { glowTexture } from './textures';
 
 const COLS = 16;
 const ROWS = 8;
@@ -122,6 +124,16 @@ export function Keyboard() {
     [],
   );
   const padMat = useMemo(() => new MeshBasicMaterial({ color: '#fff', toneMapped: false }), []);
+  // Soft per-key halos: the colour that bleeds out between the caps onto the plate.
+  const haloMat = useMemo(
+    () => new MeshBasicMaterial({ map: glowTexture(), color: '#fff', transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, toneMapped: false }),
+    [],
+  );
+  const haloRef = useRef<InstancedMesh>(null);
+  const underMats = useMemo(
+    () => [0, 1, 2].map(() => new MeshBasicMaterial({ map: glowTexture(), color: '#fff', transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false })),
+    [],
+  );
 
   const m = useMemo(() => new Matrix4(), []);
   const q = useMemo(() => new Quaternion(), []);
@@ -160,12 +172,16 @@ export function Keyboard() {
       m.makeScale(k.w * u - gap * 0.6, 1, u - gap * 0.6).setPosition(x, plateH + 0.0003, z);
       padsRef.current!.setMatrixAt(i, m);
       padsRef.current!.setColorAt(i, new Color('#fff'));
+      m.makeScale(k.w * u * 1.5 + u * 0.4, 1, u * 1.7).setPosition(x, plateH + 0.0006, z);
+      haloRef.current!.setMatrixAt(i, m);
+      haloRef.current!.setColorAt(i, new Color('#fff'));
     });
     legendGeo.setAttribute('aUv', new InstancedBufferAttribute(uv, 4));
     legendGeo.setAttribute('aColor', new InstancedBufferAttribute(new Float32Array(keys.length * 3).fill(1), 3));
     capRefs.current.forEach((c) => c && (c.instanceMatrix.needsUpdate = true));
     legendsRef.current!.instanceMatrix.needsUpdate = true;
     padsRef.current!.instanceMatrix.needsUpdate = true;
+    haloRef.current!.instanceMatrix.needsUpdate = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -198,9 +214,12 @@ export function Keyboard() {
       rgbSample('keyboard', keyboard.x + x, tmp, reactive ? press[i] : 0);
       if (!reactive && press[i] > 0) tmp.lerp(new Color(1, 1, 1), press[i] * 0.5);
       padsRef.current!.setColorAt(i, tmp);
+      haloRef.current!.setColorAt(i, tmp);
       col.setXYZ(i, tmp.r, tmp.g, tmp.b);
     }
     padsRef.current!.instanceColor!.needsUpdate = true;
+    haloRef.current!.instanceColor!.needsUpdate = true;
+    underMats.forEach((um, k) => rgbSample('keyboard', keyboard.x + (k - 1) * caseW * 0.33, um.color).multiplyScalar(0.55));
     col.needsUpdate = true;
     rgbSample('keyboard', keyboard.x - caseW / 2, sideMats[0].color);
     rgbSample('keyboard', keyboard.x + caseW / 2, sideMats[1].color);
@@ -248,6 +267,7 @@ export function Keyboard() {
         ))}
         {/* per-key glow pads under the floating caps */}
         <instancedMesh ref={padsRef} args={[padGeo, padMat, keys.length]} frustumCulled={false} />
+        <instancedMesh ref={haloRef} args={[padGeo, haloMat, keys.length]} frustumCulled={false} raycast={() => null} />
         {groups.map((gr, g) => (
           <instancedMesh
             key={gr.w}
@@ -295,6 +315,12 @@ export function Keyboard() {
           ))}
         </group>
       </group>
+      {/* RGB underglow spilling onto the desk mat */}
+      {underMats.map((um, k) => (
+        <mesh key={k} rotation-x={-Math.PI / 2} position={[keyboard.x + (k - 1) * caseW * 0.33, 0.0035, keyboard.z + caseZ]} material={um} raycast={() => null}>
+          <planeGeometry args={[caseW * 0.55, caseD * 1.6]} />
+        </mesh>
+      ))}
       {/* braided USB-C cable */}
       <mesh geometry={cable.geo} castShadow>
         <meshStandardMaterial color="#111" roughness={0.85} />

@@ -57,7 +57,7 @@ export const useDesk = create<DeskState>((set, get) => ({
   focus: null,
   hovered: null,
   transitionId: 0,
-  power: { work: 0, takes: 0, victus: 0 },
+  power: { work: 0, takes: 0, victus: 0, phone: 0 },
   soundOn: false,
   lightsOn: true,
   discoveries: loadDiscoveries(),
@@ -73,7 +73,7 @@ export const useDesk = create<DeskState>((set, get) => ({
   focusScreen: (id) => {
     const { phase } = get();
     if (phase !== 'overview' && phase !== 'intro') return;
-    set((s) => ({ phase: 'focusing', focus: id, hovered: null, transitionId: s.transitionId + 1, power: { work: 1, takes: 1, victus: 1 } }));
+    set((s) => ({ phase: 'focusing', focus: id, hovered: null, transitionId: s.transitionId + 1, power: { work: 1, takes: 1, victus: 1, phone: 1 } }));
   },
   back: () => {
     if (get().phase !== 'focused' && get().phase !== 'focusing') return;

@@ -2,7 +2,7 @@
  * THE DESK — physical configuration.
  *
  * ⚠ PROVISIONAL. Every number here is a placeholder derived from typical product
- * specs (24" 16:9 LG monitor, 15.6" HP Victus) and the layout in Priyanshu's concept
+ * specs (24" 16:9 LG monitors, 17.3" HP Victus, per Priyanshu 6 Dec 2026) and the layout in Priyanshu's concept
  * image. When the real photographs and tape measurements arrive
  * (docs/workstation-reference.md), only this file should need to change.
  *
@@ -10,7 +10,8 @@
  * +x right, +y up, −z away from the viewer (toward the wall).
  */
 
-export type ScreenId = 'work' | 'takes' | 'victus';
+export type ScreenId = 'work' | 'takes' | 'victus' | 'phone';
+export const SCREEN_IDS: ScreenId[] = ['work', 'takes', 'victus', 'phone'];
 
 export const desk = {
   width: 1.6,
@@ -37,18 +38,19 @@ export const monitor = {
 } as const;
 
 export const monitors: Record<'work' | 'takes', { x: number; z: number; yaw: number }> = {
-  work: { x: -0.47, z: -0.58, yaw: 0.32 },
-  takes: { x: 0.47, z: -0.58, yaw: -0.32 },
+  work: { x: -0.5, z: -0.58, yaw: 0.3 },
+  takes: { x: 0.5, z: -0.58, yaw: -0.3 },
 };
 
 /**
- * Large laptop cooling stand (fans underneath, not visible). Tilted top plate
- * with a perforated metal deck, front ledges and an RGB rim.
+ * Large laptop cooling stand that also raises the laptop: Priyanshu's setup has
+ * the top of the laptop lid level with the tops of the LG monitors. `frontH` is
+ * solved from that (see laptopLidTop below). Tilted perforated deck over two
+ * RGB fans, front ledges and an RGB rim.
  */
 export const stand = {
-  width: 0.43,
-  depth: 0.32,
-  frontH: 0.032,
+  width: 0.45,
+  depth: 0.33,
   /** Deck tilt, raising the back (radians, ~11°). */
   tilt: 0.19,
   thickness: 0.022,
@@ -56,14 +58,14 @@ export const stand = {
   z: -0.49,
 } as const;
 
-/** HP Victus 15.6" — active area ≈ 344 × 194 mm; sits on the cooling stand. */
+/** HP Victus 17.3" — active area ≈ 382 × 215 mm; sits on the cooling stand. */
 export const laptop = {
-  glassW: 0.344,
-  glassH: 0.194,
-  baseW: 0.358,
-  baseD: 0.255,
-  baseH: 0.022,
-  lidH: 0.236,
+  glassW: 0.382,
+  glassH: 0.215,
+  baseW: 0.398,
+  baseD: 0.272,
+  baseH: 0.024,
+  lidH: 0.262,
   lidT: 0.006,
   /** Lid opening angle from horizontal (radians, ~105°). */
   lidAngle: 1.83,
@@ -96,17 +98,42 @@ export const palette = {
   hardware: '#0e0e0f',
   bezel: '#050505',
   keycap: '#101011',
-  mouse: '#f2f2f0',
+  mouse: '#0f0f10',
   light: '#ffffff',
   /** Warmish white for the room key light. */
   keyLight: '#fff6ec',
 } as const;
 
-/** Design resolution aspect for every screen (all panels are 16:9). */
+/** Design resolution aspect for the desk's panels (all 16:9). */
 export const SCREEN_ASPECT = 16 / 9;
+
+/** Phone: ~6.1" at 19.5:9, lying face-up on the desk. ⚠ Model not confirmed. */
+export const phone = { bodyW: 0.0715, bodyL: 0.1535, bodyT: 0.0082, glassW: 0.066, glassH: 0.143 } as const;
+
+export const screenAspect: Record<ScreenId, number> = {
+  work: SCREEN_ASPECT,
+  takes: SCREEN_ASPECT,
+  victus: SCREEN_ASPECT,
+  phone: phone.glassW / phone.glassH,
+};
+
+/** Height of the monitors' top edge above the desk. */
+export const monitorTop = monitor.centreY + monitor.glassH / 2 + monitor.bezel;
+
+/**
+ * Height of the stand's front edge, solved so the top of the open laptop lid is
+ * level with the tops of the monitors (Priyanshu's setup).
+ */
+export const standFrontH = (() => {
+  const hingeAlongDeck = 0.013 + laptop.baseD - 0.006;
+  const hingeAboveDeck = 0.002 + laptop.baseH + 0.003;
+  const lidRise = laptop.lidH * Math.sin(laptop.lidAngle);
+  return monitorTop - lidRise - hingeAboveDeck - hingeAlongDeck * Math.sin(stand.tilt);
+})();
 
 export const screenLabels: Record<ScreenId, { device: string; app: string; key: string }> = {
   work: { device: 'LG · left', app: 'Work', key: '1' },
   takes: { device: 'LG · right', app: 'Takes', key: '2' },
   victus: { device: 'HP Victus', app: 'Desktop', key: '3' },
+  phone: { device: 'Phone', app: 'Phone', key: '4' },
 };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Matrix4, Vector3, type PerspectiveCamera } from 'three';
-import { SCREEN_ASPECT, type ScreenId } from '../config/desk';
+import { SCREEN_IDS, screenAspect, type ScreenId } from '../config/desk';
 import { rectToQuadMatrix3d, screenBox, type Pt } from '../lib/homography';
 import { screenSlots } from '../lib/screens';
 import { useDesk } from '../state/store';
@@ -53,7 +53,7 @@ function focusPose(id: ScreenId, cam: PerspectiveCamera, vw: number, vh: number,
   const c = mesh.getWorldPosition(out.target);
   const n = new Vector3(0, 0, 1).transformDirection(mesh.matrixWorld);
   out.up.set(0, 1, 0).transformDirection(mesh.matrixWorld);
-  const box = screenBox(vw, vh, SCREEN_ASPECT);
+  const box = screenBox(vw, vh, screenAspect[id]);
   const d = (slot.glassH * vh) / (box.h * 2 * Math.tan((cam.fov * DEG) / 2));
   out.pos.copy(c).addScaledVector(n, d);
   return out;
@@ -93,7 +93,7 @@ export function Director() {
           // Skipped (or finished): settle quickly.
           snapshot();
           anim.current = { kind: 'return', t: 0, dur: rm ? 0.01 : 0.7, id: s.transitionId };
-          (['work', 'takes', 'victus'] as ScreenId[]).forEach((id) => s.power[id] < 1 && s.setPower(id, 1));
+          SCREEN_IDS.forEach((id) => s.power[id] < 1 && s.setPower(id, 1));
         } else if (s.transitionId !== prev.transitionId) {
           snapshot();
           if (s.phase === 'focusing') anim.current = { kind: 'focus', t: 0, dur: rm ? 0.01 : FOCUS_SECONDS, id: s.transitionId };
@@ -122,7 +122,7 @@ export function Director() {
       const e = easeOutQuint(t);
       overviewPose(camera, s.mobile, cur, 0.42 * (1 - e) + par.current.yaw, 0.1 * (1 - e) + par.current.pitch, 1.5 - 0.5 * e);
       // Screens power on one after another as the camera settles.
-      (['work', 'takes', 'victus'] as ScreenId[]).forEach((id, i) => {
+      SCREEN_IDS.forEach((id, i) => {
         const p = Math.min(1, Math.max(0, (t - 0.3 - i * 0.12) / 0.18));
         if (Math.abs(s.power[id] - p) > 0.01 || (p === 1 && s.power[id] !== 1)) s.setPower(id, p);
       });
@@ -181,13 +181,13 @@ export function Director() {
   ];
   function syncScreens(cam: PerspectiveCamera, vw: number, vh: number, settled: ScreenId | null) {
     m4.copy(cam.matrixWorldInverse);
-    for (const id of ['work', 'takes', 'victus'] as ScreenId[]) {
+    for (const id of SCREEN_IDS) {
       const slot = screenSlots[id];
       const { mesh, el } = slot;
       if (!mesh || !el || slot.flat) continue;
       let css: string | null;
       if (settled === id) {
-        const box = screenBox(vw, vh, SCREEN_ASPECT);
+        const box = screenBox(vw, vh, screenAspect[id]);
         css = `translate(${box.x}px, ${box.y}px)`;
       } else {
         const quad: Pt[] = [];

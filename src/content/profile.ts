@@ -17,6 +17,13 @@ export const profile = {
   linkedin: 'https://linkedin.com/in/priyanshuagog',
   /** Not supplied yet — do not invent. */
   teamLyfix: null as string | null,
+  /**
+   * WhatsApp number in international format, digits only (e.g. "91XXXXXXXXXX").
+   * Not supplied yet — the phone's WhatsApp app says so and offers Mail instead.
+   */
+  whatsapp: null as string | null,
+  /** YouTube channel URL. Not supplied yet. */
+  youtube: null as string | null,
 } as const;
 
 /** The non-linear route — Priyanshu's own words from his previous site. */

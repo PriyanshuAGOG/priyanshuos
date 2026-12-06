@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { profile } from '../../content/profile';
+import { now as nowBoard, profile } from '../../content/profile';
 import { projects } from '../../content/projects';
 import { setVolume } from '../../lib/sound';
 import { RGB_MODES, useRgb } from '../../rgb/rgb';
@@ -7,7 +7,7 @@ import { ALL_DISCOVERIES, useDesk, type Discovery } from '../../state/store';
 import { APPS, DESKTOP, PINNED_START, PINNED_TASKBAR, openApp } from './os/apps';
 import { documents } from './os/fs';
 import { Icon, type IconName } from './os/icons';
-import { useOS, type AppId, type Rect } from './os/osStore';
+import { DISPLAYS, useOS, type AppId, type Display, type Panel, type Rect } from './os/osStore';
 import { Wallpaper } from './os/Wallpaper';
 import { Window } from './os/Window';
 
@@ -44,17 +44,24 @@ const FOUND: Record<Discovery, string> = {
  * desktop, windows, taskbar, Start, quick settings and a notification centre.
  * Everything inside is built for this site; no Microsoft code, logos or art.
  */
-export function VictusOS() {
+export const DISPLAY_NAME: Record<Display, string> = { work: 'Left monitor', victus: 'Laptop', takes: 'Right monitor' };
+
+export function VictusOS({ display = 'victus' }: { display?: Display }) {
   const power = useOS((s) => s.power);
-  const locked = useOS((s) => s.locked);
+  const locked = useOS((s) => s.locked[display]);
   const brightness = useOS((s) => s.brightness);
   const nightLight = useOS((s) => s.nightLight);
+  const deskFocus = useDesk((s) => s.focus);
 
-  useOsEffects();
+  useOsEffects(display === 'victus');
+  // Leaning into a screen makes it the display new windows open on.
+  useEffect(() => {
+    if (deskFocus === display) useOS.getState().setActive(display);
+  }, [deskFocus, display]);
 
   return (
-    <div className="app winos">
-      {power === 'off' ? <PowerOff /> : power === 'restarting' ? <Booting /> : locked ? <LockScreen /> : <Desktop />}
+    <div className={`app winos display-${display}`} onPointerDownCapture={() => useOS.getState().setActive(display)}>
+      {power === 'off' ? <PowerOff /> : power === 'restarting' ? <Booting /> : locked ? <LockScreen display={display} /> : <Desktop display={display} />}
       <div className="winos-dim" style={{ opacity: 1 - brightness }} aria-hidden />
       {nightLight && <div className="winos-night" aria-hidden />}
     </div>
@@ -62,18 +69,19 @@ export function VictusOS() {
 }
 
 /** Side effects tying the OS to the rest of the desk. */
-function useOsEffects() {
+function useOsEffects(primary: boolean) {
   const volume = useOS((s) => s.volume);
   useEffect(() => {
-    setVolume(volume);
-  }, [volume]);
+    if (primary) setVolume(volume);
+  }, [volume, primary]);
   const found = useDesk((s) => s.discoveries);
   const seen = useRef(found);
   useEffect(() => {
+    if (!primary) return;
     const fresh = found.filter((d) => !seen.current.includes(d));
     seen.current = found;
     fresh.forEach((d) => useOS.getState().notify('Discovery found', FOUND[d]));
-  }, [found]);
+  }, [found, primary]);
 }
 
 function PowerOff() {
@@ -101,14 +109,14 @@ function Booting() {
   );
 }
 
-function LockScreen() {
+function LockScreen({ display }: { display: Display }) {
   const now = useNow();
   const wallpaper = useOS((s) => s.wallpaper);
   const [out, setOut] = useState(false);
   const unlock = () => {
     if (out) return;
     setOut(true);
-    setTimeout(() => useOS.getState().unlock(), 380);
+    setTimeout(() => useOS.getState().unlock(display), 380);
   };
   return (
     <div
@@ -120,7 +128,7 @@ function LockScreen() {
         unlock();
       }}
     >
-      <Wallpaper index={wallpaper} />
+      <Wallpaper index={wallpaper} display={display} />
       <div className="lock-clock">
         <span className="lock-time">{bigTime.format(now)}</span>
         <span className="lock-date">{longDate.format(now)}</span>
@@ -135,9 +143,10 @@ function LockScreen() {
   );
 }
 
-function Desktop() {
-  const wins = useOS((s) => s.wins);
-  const panel = useOS((s) => s.panel);
+function Desktop({ display }: { display: Display }) {
+  const allWins = useOS((s) => s.wins);
+  const wins = useMemo(() => allWins.filter((w) => w.display === display), [allWins, display]);
+  const panel = useOS((s) => (s.panelDisplay === display ? s.panel : null));
   const wallpaper = useOS((s) => s.wallpaper);
   const launch = useOS((s) => s.launch);
   const mobile = useDesk((s) => s.mobile);
@@ -153,8 +162,9 @@ function Desktop() {
 
   // Welcome note, once per session.
   useEffect(() => {
-    if (useOS.getState().notes.length === 0) useOS.getState().notify('Welcome', 'Double-click an icon to open it. Drag windows by their title bar, and snap them to an edge.');
-  }, []);
+    if (display === 'victus' && useOS.getState().notes.length === 0)
+      useOS.getState().notify('Welcome', 'Double-click an icon to open it. Drag windows by their title bar, snap them to an edge, or send them to another screen from the maximise button.');
+  }, [display]);
 
   // Esc closes an open menu or flyout first; only then does it take you back to the desk.
   // Capture phase on window, so it runs before the desk's global key handler wherever focus is.
@@ -162,19 +172,22 @@ function Desktop() {
   ctxRef.current = ctx;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !(ctxRef.current || useOS.getState().panel)) return;
+      const os = useOS.getState();
+      const myPanel = os.panel && os.panelDisplay === display;
+      if (e.key !== 'Escape' || !(ctxRef.current || myPanel)) return;
       e.preventDefault();
       setCtx(null);
-      useOS.getState().setPanel(null);
+      if (myPanel) os.setPanel(null);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
+  }, [display]);
 
-  const openIcon = (app: AppId) => {
+  const openIcon = (app: AppId, arg?: string) => {
     setSel(null);
-    openApp(launch, app);
+    launch(app, arg, APPS[app].size, display);
   };
+  const kiosk = wins.filter((w) => APPS[w.app].kiosk && !w.min).sort((a, b) => b.z - a.z)[0];
 
   const menuAt = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -200,18 +213,18 @@ function Desktop() {
         }}
         onContextMenu={(e) => e.target === e.currentTarget && menuAt(e)}
       >
-        <Wallpaper index={wallpaper} />
+        <Wallpaper index={wallpaper} display={display} />
         <ul className="winos-icons" key={refresh} onContextMenu={menuAt}>
-          {icons.map(({ app, label }) => (
-            <li key={app}>
+          {icons.map(({ app, label, arg, icon }) => (
+            <li key={app + (arg ?? '')}>
               <button
-                className={sel === app ? 'sel' : ''}
-                onClick={() => (mobile ? openIcon(app) : setSel(app))}
-                onDoubleClick={() => openIcon(app)}
-                onKeyDown={(e) => e.key === 'Enter' && openIcon(app)}
+                className={sel === app + (arg ?? '') ? 'sel' : ''}
+                onClick={() => (mobile ? openIcon(app, arg) : setSel(app + (arg ?? '')))}
+                onDoubleClick={() => openIcon(app, arg)}
+                onKeyDown={(e) => e.key === 'Enter' && openIcon(app, arg)}
                 onContextMenu={(e) => e.stopPropagation()}
               >
-                <Icon name={APPS[app].icon} size="2.6em" />
+                <Icon name={icon ?? APPS[app].icon} size="2.6em" />
                 <span>{label ?? APPS[app].title}</span>
               </button>
             </li>
@@ -221,8 +234,9 @@ function Desktop() {
         {wins.map((w) => {
           const def = APPS[w.app];
           const C = def.Component;
+          if (def.kiosk) return null;
           return (
-            <Window key={w.id} win={w} title={w.app === 'notepad' && w.arg ? `${w.arg} — Notepad` : def.title} icon={def.icon} desktop={ref} onSnapPreview={setSnap}>
+            <Window key={w.id} win={w} title={w.app === 'notepad' && w.arg ? `${w.arg} — Notepad` : def.title} icon={def.icon} desktop={ref} onSnapPreview={setSnap} contain={def.contain}>
               {def.doc ? (
                 <div className="win-doc">
                   <C win={w} />
@@ -240,8 +254,128 @@ function Desktop() {
         {panel === 'start' && <StartMenu />}
         {panel === 'quick' && <QuickSettings />}
         {(panel === 'calendar' || panel === 'notifications') && <NotificationCentre />}
+        {panel === 'taskview' && <TaskView display={display} />}
+        {panel === 'widgets' && <Widgets />}
       </div>
-      <Taskbar />
+      <Taskbar display={display} />
+      {wins
+        .filter((w) => APPS[w.app].kiosk)
+        .map((w) => {
+          const C = APPS[w.app].Component;
+          return (
+            <div key={w.id} className="winos-kiosk" hidden={w.min || w !== kiosk} style={{ zIndex: 9700 }}>
+              <C win={w} />
+            </div>
+          );
+        })}
+    </div>
+  );
+}
+
+/** Task View: every window on every display. Click one to bring it forward, or send it to another screen. */
+function TaskView({ display }: { display: Display }) {
+  const wins = useOS((s) => s.wins);
+  const { focusWin, moveTo, setPanel } = useOS.getState();
+  return (
+    <div className="winos-taskview" role="dialog" aria-label="Task view" onPointerDown={(e) => e.target === e.currentTarget && setPanel(null)}>
+      {DISPLAYS.map((d) => {
+        const list = wins.filter((w) => w.display === d);
+        return (
+          <section key={d} className={d === display ? 'here' : ''}>
+            <h3>
+              <Icon name="monitor" size="1.1em" /> {DISPLAY_NAME[d]}
+              {d === display && <small> · this screen</small>}
+            </h3>
+            {list.length === 0 ? (
+              <p className="muted">Nothing open</p>
+            ) : (
+              <div className="tv-cards">
+                {list.map((w) => (
+                  <div key={w.id} className="tv-card">
+                    <button
+                      className="tv-main"
+                      onClick={() => {
+                        if (w.display === display) focusWin(w.id);
+                        else moveTo(w.id, display);
+                        setPanel(null);
+                      }}
+                    >
+                      <Icon name={APPS[w.app].icon} size="2.4em" />
+                      <span>{APPS[w.app].title}</span>
+                      <small>{w.min ? 'Minimised' : w.display === display ? 'Open here' : 'Bring here'}</small>
+                    </button>
+                    <button className="tv-x" aria-label={`Close ${APPS[w.app].title}`} onClick={() => useOS.getState().close(w.id)}>
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Widgets: real things only — the time in Jaipur, what's being built, desk lighting and discoveries. */
+function Widgets() {
+  const now = useNow(15000);
+  const found = useDesk((s) => s.discoveries);
+  const rgb = useRgb();
+  const lightsOn = useDesk((s) => s.lightsOn);
+  return (
+    <div className="winos-flyout winos-widgets" role="dialog" aria-label="Widgets" onPointerDown={(e) => e.stopPropagation()}>
+      <section className="wd-card wd-time">
+        <strong>{bigTime.format(now)}</strong>
+        <span>{longDate.format(now)} · {profile.city}</span>
+      </section>
+      <section className="wd-card">
+        <h4>Building now</h4>
+        <ul>
+          {nowBoard.building.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      </section>
+      <section className="wd-card">
+        <h4>Learning</h4>
+        <ul>
+          {nowBoard.learning.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      </section>
+      <section className="wd-card">
+        <h4>Desk</h4>
+        <div className="wd-row">
+          <button className={lightsOn ? 'on' : ''} onClick={() => useDesk.getState().toggleLights()}>
+            Room lights
+          </button>
+          <button
+            className={rgb.mode !== 'off' ? 'on' : ''}
+            onClick={() => {
+              const m = rgb.cycleMode();
+              useDesk.getState().toast(`Lighting: ${RGB_MODES.find((x) => x.id === m)?.label ?? m}`);
+            }}
+          >
+            RGB · {RGB_MODES.find((m) => m.id === rgb.mode)?.label}
+          </button>
+          <button className={rgb.zones.sign ? 'on' : ''} onClick={() => useDesk.getState().toast(rgb.cycleSign())}>
+            Neon sign
+          </button>
+        </div>
+      </section>
+      <section className="wd-card">
+        <h4>
+          Discoveries {found.length}/{ALL_DISCOVERIES.length}
+        </h4>
+        <div className="wd-dots">
+          {ALL_DISCOVERIES.map((d) => (
+            <i key={d} className={found.includes(d) ? 'got' : ''} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -268,32 +402,39 @@ function ContextMenu({ at, close, refresh }: { at: { x: number; y: number }; clo
       {item('image', 'Personalise', () => launch('settings', 'personalization', APPS.settings.size))}
       {item('lighting', 'Lighting', () => launch('settings', 'lighting', APPS.settings.size))}
       {item('terminal', 'Open in Terminal', () => openApp(launch, 'terminal'))}
+      {item('gauge', 'Task Manager', () => openApp(launch, 'taskmgr'))}
       <hr />
       {item('file', 'New text document', () => launch('notepad', `Untitled${untitled++ ? ` ${untitled}` : ''}.txt`, APPS.notepad.size))}
     </div>
   );
 }
 
-function Taskbar() {
-  const wins = useOS((s) => s.wins);
+function Taskbar({ display }: { display: Display }) {
+  const allWins = useOS((s) => s.wins);
+  const wins = useMemo(() => allWins.filter((w) => w.display === display), [allWins, display]);
   const focus = useOS((s) => s.focus);
-  const panel = useOS((s) => s.panel);
+  const panel = useOS((s) => (s.panelDisplay === display ? s.panel : null));
   const unread = useOS((s) => s.unread);
   const volume = useOS((s) => s.volume);
   const soundOn = useDesk((s) => s.soundOn);
-  const { togglePanel, taskbarClick, launch } = useOS.getState();
+  const { taskbarClick, launch } = useOS.getState();
+  const togglePanel = (p: Exclude<Panel, null>) => useOS.getState().togglePanel(p, display);
   const now = useNow();
 
   const running = wins.map((w) => w.app).filter((a) => !PINNED_TASKBAR.includes(a));
   const items = [...PINNED_TASKBAR, ...running.filter((a, i) => running.indexOf(a) === i)];
 
   const click = (app: AppId) => {
-    if (!wins.some((w) => w.app === app)) return openApp(launch, app);
-    taskbarClick(app);
+    if (!wins.some((w) => w.app === app)) return launch(app, undefined, APPS[app].size, display);
+    taskbarClick(app, display);
   };
 
   return (
     <footer className="winos-taskbar">
+      <button className={`tb-btn tb-widgets${panel === 'widgets' ? ' on' : ''}`} onClick={() => togglePanel('widgets')} aria-label="Widgets">
+        <Icon name="widgets" size="1.4em" />
+        <span>{profile.city}</span>
+      </button>
       <div className="tb-center">
         <button className={`tb-btn tb-start${panel === 'start' ? ' on' : ''}`} onClick={() => togglePanel('start')} aria-label="Start" aria-expanded={panel === 'start'}>
           <Icon name="start" size="1.6em" />
@@ -302,10 +443,13 @@ function Taskbar() {
           className="tb-search"
           onClick={() => {
             togglePanel('start');
-            setTimeout(() => document.querySelector<HTMLInputElement>('.sm-search input')?.focus({ preventScroll: true }), 30);
+            setTimeout(() => document.querySelector<HTMLInputElement>(`.display-${display} .sm-search input`)?.focus({ preventScroll: true }), 30);
           }}
         >
           <Icon name="search" size="1.1em" /> <span>Search</span>
+        </button>
+        <button className={`tb-btn tb-taskview${panel === 'taskview' ? ' on' : ''}`} onClick={() => togglePanel('taskview')} aria-label="Task view">
+          <Icon name="taskview" size="1.4em" />
         </button>
         {items.map((app) => {
           const w = wins.find((x) => x.app === app);

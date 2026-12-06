@@ -26,4 +26,5 @@ export const screenSlots: Record<ScreenId, ScreenSlot> = {
   work: { mesh: null, el: null, glassW: 0, glassH: 0, layoutW: 1280, layoutH: 720, flat: false, last: '' },
   takes: { mesh: null, el: null, glassW: 0, glassH: 0, layoutW: 1280, layoutH: 720, flat: false, last: '' },
   victus: { mesh: null, el: null, glassW: 0, glassH: 0, layoutW: 1280, layoutH: 720, flat: false, last: '' },
+  phone: { mesh: null, el: null, glassW: 0, glassH: 0, layoutW: 390, layoutH: 845, flat: false, last: '' },
 };
