@@ -17,11 +17,8 @@ export const profile = {
   linkedin: 'https://linkedin.com/in/priyanshuagog',
   /** Not supplied yet — do not invent. */
   teamLyfix: null as string | null,
-  /**
-   * WhatsApp number in international format, digits only (e.g. "91XXXXXXXXXX").
-   * Not supplied yet — the phone's WhatsApp app says so and offers Mail instead.
-   */
-  whatsapp: null as string | null,
+  /** WhatsApp number in international format, digits only. Supplied by Priyanshu, 6 Dec 2026. */
+  whatsapp: '919588810249' as string | null,
   /** YouTube channel URL. Not supplied yet. */
   youtube: null as string | null,
 } as const;

@@ -178,8 +178,7 @@ Click the phone on the desk (or press **4**) to pick it up. It runs an original 
   lights, RGB effect, the neon sign, sound, the moon lamp, keyboard lighting, brightness and colour.
 - **Apps:**
   - **Mail** drafts a message to Priyanshu and hands it to your own mail app;
-  - **WhatsApp** opens a `wa.me` chat once `profile.whatsapp` is set. Until then it says the number hasn't been
-    supplied and offers Mail;
+  - **WhatsApp** opens a `wa.me` chat with Priyanshu (number in `profile.whatsapp`), with a message you can edit first;
   - **YouTube** says no channel is linked until `profile.youtube` is set;
   - **LinkedIn** opens his profile;
   - **Projects**, **Takes**, **Gallery**;
