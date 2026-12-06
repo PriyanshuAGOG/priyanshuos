@@ -30,10 +30,11 @@ function overviewPose(cam: PerspectiveCamera, mobile: boolean, out: Pose, yaw = 
   const tv = Math.tan((cam.fov * DEG) / 2);
   const th = tv * cam.aspect;
   // Desktop: a seated, slightly raised view. Mobile (portrait): close to top-down.
-  const target = mobile ? out.target.set(0, 0.0, -0.36) : out.target.set(0, 0.2, -0.43);
+  const target = mobile ? out.target.set(0, 0.0, -0.36) : out.target.set(0, 0.235, -0.43);
   const dir = mobile ? new Vector3(0, 1.3, 0.75).normalize() : new Vector3(0, 0.36, 1).normalize();
   const fitW = mobile ? 1.78 : 1.62;
-  const fitH = mobile ? 1.1 : 0.66;
+  // Tall enough to keep the neon sign above the monitors in frame, under the top bar.
+  const fitH = mobile ? 1.1 : 0.94;
   const d = Math.max(fitW / 2 / th, fitH / 2 / tv) * distScale;
   const off = dir.multiplyScalar(d);
   off.applyAxisAngle(new Vector3(0, 1, 0), yaw);

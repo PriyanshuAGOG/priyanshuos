@@ -57,6 +57,11 @@ src/
 `Director` projects the four corners of each glass and maps the DOM onto them with a CSS `matrix3d` homography
 (`lib/homography.ts`).
 
+**The opening.** While the 3D engine loads, Priyanshu's name is drawn as a neon tube and strikes up, and a
+three-step bar tracks what is really loading: the page, the 3D engine, then the desk. When the desk is ready the
+curtain lifts onto the opening camera move. On a fast connection it still waits about 2.7 seconds so the name can
+finish drawing.
+
 **Proportions.** The monitors are 24" 16:9 panels (531 × 299 mm of glass). The laptop is taken as a 17.3" panel
 (382 × 215 mm) — an assumption until the exact model is confirmed. It sits on a raised stand whose height is
 *solved* (`standFrontH` in `config/desk.ts`) so the top of the open lid is level with the tops of the monitors.
@@ -83,7 +88,8 @@ the neon name sign. One store drives them all
   you type) and Off. You can also set the colour, brightness and speed, and switch each zone on or off.
 - **Default:** a rainbow wave across the whole desk. *Reset to default* brings it back.
 - **The neon sign** is a monoline script (Sacramento, SIL Open Font Licence) drawn as one glowing tube with a
-  white-hot core. It glows warm amber by default. It can follow the desk effect instead (the wave runs along the
+  white-hot core, mounted straight on the wall above the monitors. Its texture is sized from the font's real ink
+  bounds, so swashes and the descender of the "y" are never clipped. It glows warm amber by default. It can follow the desk effect instead (the wave runs along the
   letters), take any colour, or switch off — from the Lighting panel's *Name sign* section, the phone, the laptop's
   widgets, or by clicking the sign itself (own colour → desk effect → off).
 - **Where to control it:**
@@ -144,8 +150,21 @@ Building the shell natively kept the bundle small and the legal position clean.
 ### Web games
 
 `src/content/webgames.ts` lists browser pages the desk can run **full screen**: no window frame, address bar or tabs,
-the taskbar hidden. A slim bar slides down from the top edge to minimise or close. Today it holds one entry, a
-fan-made GTA VI page, with an original icon.
+the taskbar hidden. Today it holds one entry, a fan-made GTA VI page, with an original icon.
+
+A game frame takes every click, scroll and key, so the way out is built into the edges, like a real full-screen game:
+
+| Do this | Result |
+|---|---|
+| Move the pointer to the **bottom edge** | The taskbar slides up over the game: Start, other apps, the clock |
+| **Swipe up** (two fingers, wheel or touch) on the top or bottom edge | The game minimises and Task View opens |
+| Move to the **top edge** | A bar with Task View, Desktop and Close |
+| **Esc** (after touching an edge) | Minimise the game; Esc again goes back to the desk |
+| Tap the **Windows / ⌘ key** | Start opens |
+
+The same gestures work on the desktop: a two-finger swipe up on the wallpaper opens Task View, a swipe down shows
+the desktop. Browsers never receive three-finger swipes (the operating system keeps them), so two fingers stand in.
+On Windows, the system may also catch the Windows key; the taskbar's Start button always works.
 
 - The page runs in a sandboxed frame without `allow-popups` or `allow-top-navigation`, so it cannot open pop-up ads or
   redirect the desk. Ads drawn *inside* the page itself cannot be removed from here: no web page can filter another

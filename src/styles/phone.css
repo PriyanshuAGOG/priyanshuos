@@ -947,3 +947,41 @@
 .ph-home > * {
   flex: none;
 }
+
+/* Flatter, more natural screen corners, matching the phone body. */
+.screen-phone {
+  border-radius: 3.2cqw;
+}
+.ph-icon i,
+.ph-card-main i {
+  background: none !important;
+  box-shadow: 0 0.8cqw 2.4cqw rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  border-radius: 30%;
+}
+.ph-glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 18%;
+  box-sizing: border-box;
+  box-shadow: inset 0 0.3cqw 0 rgba(255, 255, 255, 0.18);
+}
+.ph-icon i {
+  width: 13.5cqw;
+  height: 13.5cqw;
+}
+.ph-icon span {
+  font-size: 0.7em;
+  font-weight: 500;
+  opacity: 0.92;
+}
+/* Keep the dock on screen even when the home page has to scroll on short screens. */
+.ph-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.ph-drawer-handle {
+  margin-top: auto;
+}

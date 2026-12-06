@@ -9,6 +9,7 @@ import { RGB_SWATCHES, useRgb } from '../../rgb/rgb';
 import { useProps } from '../../state/props';
 import { useDesk } from '../../state/store';
 import { Icon, type IconName } from '../victus/os/icons';
+import { PhoneIcon } from './PhoneIcons';
 import { Calculator } from '../victus/os/apps/Calculator';
 import { Mines } from '../victus/games/Mines';
 
@@ -239,8 +240,8 @@ function AppIcon({ a, onOpen, label = true }: { a: PhoneApp; onOpen: (a: PhoneAp
   const m = APPS[a];
   return (
     <button className="ph-icon" onClick={() => onOpen(a)} aria-label={m.name}>
-      <i style={{ background: m.tint }}>
-        <Icon name={m.icon} size="58%" />
+      <i>
+        <PhoneIcon name={a} />
       </i>
       {label && <span>{m.name}</span>}
     </button>
@@ -316,8 +317,8 @@ function Recents({ stack, onOpen, onClose, onClear }: { stack: PhoneApp[]; onOpe
             {[...stack].reverse().map((a) => (
               <div key={a} className="ph-card">
                 <button className="ph-card-main" onClick={() => onOpen(a)}>
-                  <i style={{ background: APPS[a].tint }}>
-                    <Icon name={APPS[a].icon} size="60%" />
+                  <i>
+                    <PhoneIcon name={a} />
                   </i>
                   {APPS[a].name}
                 </button>
