@@ -36,11 +36,18 @@ export const experiments: Experiment[] = [
     open: { label: 'Play', action: 'playground' },
   },
   {
+    id: 'ai-priyanshu',
+    title: 'AI Priyanshu',
+    when: 'Dec 2026',
+    what: 'A 3D character of Priyanshu that talks with visitors and moves the desk for them: it opens projects, scrolls to the part it is explaining, changes the lights and shows links.',
+    evidence: 'Sitting in the corner of this page. Ask it something.',
+  },
+  {
     id: 'voice-agent',
     title: 'A voice agent on a portfolio',
     when: '2026',
     what: 'The previous version of this portfolio had a voice agent visitors could talk to, connected through a server-side token so no key reached the browser.',
-    evidence: 'Kept in this repository (legacy-site/api-elevenlabs-token.js), not deployed. Retired for now.',
+    evidence: 'The idea grew into the AI Priyanshu on this desk. The original stays in this repository (legacy-site/).',
   },
   {
     id: 'avatar',

@@ -35,9 +35,9 @@ export function DomtuApp() {
           <button disabled>Send</button>
         </form>
         <p className="muted">
-          Want an answer today?{' '}
+          Want an answer now? {profile.shortName}’s own AI version is sitting in the corner of this page. Say hi to it, or{' '}
           <button className="link" onClick={() => launch('mail', undefined, [0.52, 0.66])}>
-            Write to {profile.shortName}
+            write to the real {profile.shortName}
           </button>
           .
         </p>

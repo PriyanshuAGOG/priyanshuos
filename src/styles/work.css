@@ -81,6 +81,7 @@
   padding: 0 0.8em;
 }
 .work-main {
+  position: relative;
   overflow: auto;
   padding: 1.5em 2em 3em;
   scroll-behavior: smooth;
@@ -265,6 +266,17 @@
   background: var(--fg);
   color: var(--bg);
 }
+/* The part the agent is talking about lights up for a moment. */
+.case section.lit {
+  animation: secLit 2.8s ease-out;
+}
+@keyframes secLit {
+  0%,
+  45% {
+    box-shadow: -1.2em 0 0 -1em var(--fg), -1.25em 0 0 -0.95em var(--fg);
+    background: color-mix(in srgb, var(--fg) 7%, transparent);
+  }
+}
 .case section {
   max-width: 44em;
   margin: 2.6em 0;
@@ -337,6 +349,9 @@
 .frame img {
   display: block;
   width: 100%;
+  /* All captures are 1280 × 800: hold their place so the page never jumps as they load. */
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
 }
 .frame-chrome {
   display: flex;

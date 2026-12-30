@@ -1,14 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useViewing } from '../../agent/store';
 import { collections, projects, type Collection, type Project } from '../../content/projects';
+import type { AppProps } from '../victus/os/apps/types';
 
 type View = 'cards' | 'index';
 
 /**
  * Left monitor — the project explorer. Collections on the left, projects as
  * cards or an index, and a case study per project whose art direction comes
- * from the project's theme tokens.
+ * from the project's theme tokens. Launched with an argument it opens there:
+ * `keytune`, `keytune#decisions` or `collection:websites`.
  */
-export function WorkApp() {
+export function WorkApp({ win }: AppProps) {
   const [col, setCol] = useState<Collection | 'all'>('all');
   const [view, setView] = useState<View>('cards');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -21,6 +24,60 @@ export function WorkApp() {
     setOpenId(id);
     scroller.current?.scrollTo({ top: 0 });
   };
+
+  useEffect(() => {
+    if (!win.arg) return;
+    const [target, section = 'top'] = win.arg.split('#');
+    if (target.startsWith('collection:')) {
+      setCol(target.slice(11) as Collection | 'all');
+      setOpenId(null);
+      scroller.current?.scrollTo({ top: 0 });
+      return;
+    }
+    if (!projects.some((p) => p.id === target)) return;
+    setOpenId(target);
+    // Wait for the case study to render, then bring the asked-for part into view and light it up.
+    const show = (first: boolean) => {
+      const box = scroller.current;
+      if (!box) return;
+      const el = section === 'top' ? null : box.querySelector<HTMLElement>(`[data-sec="${section}"]`);
+      const top = el ? Math.min(Math.max(0, el.offsetTop - 28), box.scrollHeight - box.clientHeight) : 0;
+      if (first || Math.abs(box.scrollTop - top) > 40) box.scrollTo({ top, behavior: 'smooth' });
+      if (!el || !first) return;
+      el.classList.remove('lit');
+      void el.offsetWidth;
+      el.classList.add('lit');
+    };
+    const box = scroller.current;
+    // The second pass catches fonts settling mid-scroll. A visitor who scrolls takes over.
+    const t = [setTimeout(() => show(true), 80), setTimeout(() => show(false), 1100)];
+    const cancel = () => t.forEach(clearTimeout);
+    box?.addEventListener('wheel', cancel, { passive: true });
+    box?.addEventListener('touchstart', cancel, { passive: true });
+    return () => {
+      cancel();
+      box?.removeEventListener('wheel', cancel);
+      box?.removeEventListener('touchstart', cancel);
+    };
+  }, [win.arg, win.argRev]);
+
+  // Tell the agent what is being read, so "explain this project" means the one on screen.
+  useEffect(() => {
+    if (win.display !== 'work') return;
+    const box = scroller.current;
+    const read = () => {
+      const top = (box?.scrollTop ?? 0) + 100;
+      let section: string | null = null;
+      box?.querySelectorAll<HTMLElement>('[data-sec]').forEach((el) => {
+        if (el.offsetTop <= top) section = el.dataset.sec ?? null;
+      });
+      const v = useViewing.getState();
+      if (v.project !== openId || v.section !== section) useViewing.setState({ project: openId, section });
+    };
+    read();
+    box?.addEventListener('scroll', read, { passive: true });
+    return () => box?.removeEventListener('scroll', read);
+  }, [openId, win.display]);
 
   return (
     <div className="app work">
@@ -188,16 +245,16 @@ export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
 
       <Media p={p} src={p.media.hero} alt={`${p.name} — landing page`} />
 
-      <section>
+      <section data-sec="what">
         <h2>What it is</h2>
         <p>{p.presents}</p>
       </section>
-      <section>
+      <section data-sec="problem">
         <h2>The problem</h2>
         <p>{p.problem}</p>
       </section>
       {p.features.length > 0 && (
-        <section>
+        <section data-sec="features">
           <h2>What it does</h2>
           <ul>
             {p.features.map((f) => (
@@ -208,7 +265,7 @@ export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
       )}
       {p.media.detail && <Media p={p} src={p.media.detail} alt={`${p.name} — a section of the site`} />}
       {p.decisions.length > 0 && (
-        <section>
+        <section data-sec="decisions">
           <h2>Decisions you can see</h2>
           <ul>
             {p.decisions.map((f) => (
@@ -218,7 +275,7 @@ export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
         </section>
       )}
       {p.fromPriyanshu && (
-        <section className="quote">
+        <section className="quote" data-sec="words">
           <h2>In Priyanshu’s words</h2>
           <ul>
             {p.fromPriyanshu.points.map((f) => (
@@ -229,7 +286,7 @@ export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
         </section>
       )}
       {p.postmortem && (
-        <section className="postmortem">
+        <section className="postmortem" data-sec="postmortem">
           <h2>What broke, what got fixed</h2>
           <div className="pm-cols">
             <div>
@@ -252,7 +309,7 @@ export function CaseStudy({ p, onNext }: { p: Project; onNext: () => void }) {
           <p className="lesson">{p.postmortem.lesson}</p>
         </section>
       )}
-      <section>
+      <section data-sec="contribution">
         <h2>Contribution</h2>
         <p>
           <Tbc v={p.contribution} />
