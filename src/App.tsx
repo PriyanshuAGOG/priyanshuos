@@ -14,6 +14,9 @@ const DeskCanvas = lazy(() => {
   });
 });
 
+/** Priyanshu's AI guide. Loaded after the desk, so it never delays the opening. */
+const Mascot = lazy(() => import('./agent/Mascot'));
+
 function hasWebGL() {
   try {
     const c = document.createElement('canvas');
@@ -45,6 +48,7 @@ export default function App() {
   const [webgl] = useState(hasWebGL);
   const [plain, setPlain] = useState(() => location.hash === '#plain');
   const setPhase = useDesk((s) => s.setPhase);
+  const deskReady = useDesk((s) => s.phase !== 'loading' && s.phase !== 'intro');
   const onReady = useCallback(() => {
     useDesk.getState().setLoadStep(3);
     // Let the last step register and the name finish drawing before the curtain lifts.
@@ -74,6 +78,11 @@ export default function App() {
       </Suspense>
       <Intro />
       <Hud onPlain={() => (location.hash = 'plain')} />
+      {deskReady && !plain && (
+        <Suspense fallback={null}>
+          <Mascot />
+        </Suspense>
+      )}
       {plain && (
         <div className="plain-overlay">
           <IndexFallback

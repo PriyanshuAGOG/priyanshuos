@@ -1,0 +1,83 @@
+[
+  {
+    "name": "open_project",
+    "description": "Open one project's case study on the left monitor and lean the camera in, optionally scrolled to one part of it. Use it whenever you start talking about a project, and again with another section as you move through it.",
+    "properties": {
+      "project": { "type": "string", "description": "The project id or name.", "enum": ["restozio", "studentssocial", "airpocket", "keytune", "artdiy", "nirogbhumi", "expedition", "hackorizon", "babiesmamas"] },
+      "section": { "type": "string", "description": "Part of the case study to show. Leave out for the top.", "enum": ["top", "what", "problem", "features", "decisions", "words", "postmortem", "contribution"] }
+    },
+    "required": ["project"]
+  },
+  {
+    "name": "show_projects",
+    "description": "Show the grid of projects on the left monitor, optionally only one collection.",
+    "properties": {
+      "collection": { "type": "string", "description": "Which collection to show. Leave out for all.", "enum": ["all", "websites", "applications", "ai", "businesses", "experiments", "archive"] }
+    },
+    "required": []
+  },
+  {
+    "name": "open_app",
+    "description": "Open an app or a game on the laptop. 'about' is his story, route and principles; 'experiments' is small builds; 'contact' is a mail form; shipit, climb, lightsout and mines are games the visitor can play.",
+    "properties": {
+      "app": { "type": "string", "description": "The app to open.", "enum": ["about", "experiments", "contact", "terminal", "browser", "explorer", "photos", "settings", "paint", "notepad", "calculator", "shipit", "climb", "lightsout", "mines"] }
+    },
+    "required": ["app"]
+  },
+  {
+    "name": "open_screen",
+    "description": "Lean the camera in to one of the four screens on the desk: work (left monitor, projects), takes (right monitor, writing), laptop, or phone.",
+    "properties": {
+      "screen": { "type": "string", "description": "The screen to lean in to.", "enum": ["work", "takes", "laptop", "phone"] }
+    },
+    "required": ["screen"]
+  },
+  {
+    "name": "back_to_desk",
+    "description": "Pull the camera back so the whole desk is visible again.",
+    "properties": {},
+    "required": []
+  },
+  {
+    "name": "show_links",
+    "description": "Put tappable cards on the page with his contact details or a project's live link. Use it whenever someone asks for socials, contact, or a link. Never read a web address, email or phone number aloud.",
+    "properties": {
+      "which": { "type": "string", "description": "Which card to show. 'all' shows every contact he has shared. 'project' shows the live link of the project on screen.", "enum": ["all", "email", "linkedin", "whatsapp", "project"] }
+    },
+    "required": ["which"]
+  },
+  {
+    "name": "draft_message",
+    "description": "Write a message from the visitor to Priyanshu and show it as a card. Nothing is sent: the visitor presses the button on the card to open it in their own mail app or WhatsApp. Ask for their name and what it is about first.",
+    "properties": {
+      "channel": { "type": "string", "description": "How to send it.", "enum": ["email", "whatsapp"] },
+      "name": { "type": "string", "description": "The visitor's name, if they gave it." },
+      "message": { "type": "string", "description": "The message, written in the visitor's voice." }
+    },
+    "required": ["channel", "message"]
+  },
+  {
+    "name": "set_lighting",
+    "description": "Change the RGB lighting of the desk, or the room lights.",
+    "properties": {
+      "effect": { "type": "string", "description": "Lighting effect.", "enum": ["static", "breathing", "spectrum", "wave", "reactive", "off"] },
+      "color": { "type": "string", "description": "A CSS colour such as #ff2d2d, for static, breathing and reactive." },
+      "room": { "type": "string", "description": "Turn the room lights on or off.", "enum": ["on", "off"] }
+    },
+    "required": []
+  },
+  {
+    "name": "gesture",
+    "description": "Make a body gesture while you talk. Use it sparingly, when it fits.",
+    "properties": {
+      "name": { "type": "string", "description": "The gesture.", "enum": ["wave", "point", "think", "shrug", "nod", "thumbsup", "open", "laugh"] }
+    },
+    "required": ["name"]
+  },
+  {
+    "name": "look_at_screen",
+    "description": "Find out what the visitor is looking at right now. Use it when they say 'this', 'this project' or 'here' and you are not sure what they mean.",
+    "properties": {},
+    "required": []
+  }
+]

@@ -60,7 +60,7 @@ export const APPS: Record<AppId, AppDef> = {
   climb: { title: 'Chair Climb', icon: 'climb', Component: wrap(ChairClimb), size: [0.6, 0.86], kind: 'game' },
   lightsout: { title: 'Lights Out', icon: 'lightsout', Component: wrap(LightsOut), size: [0.62, 0.82], kind: 'game' },
   mines: { title: 'Mines', icon: 'mines', Component: wrap(Mines), size: [0.42, 0.68], kind: 'game' },
-  projects: { title: 'Projects', icon: 'briefcase', Component: wrap(WorkApp), size: [0.8, 0.84], kind: 'app', contain: true },
+  projects: { title: 'Projects', icon: 'briefcase', Component: WorkApp, size: [0.8, 0.84], kind: 'app', contain: true },
   takes: { title: 'Takes', icon: 'pen', Component: wrap(TakesApp), size: [0.7, 0.84], kind: 'app', contain: true },
   taskmgr: { title: 'Task Manager', icon: 'gauge', Component: wrap(TaskManager), size: [0.56, 0.66], kind: 'system' },
   paint: { title: 'Paint', icon: 'paint', Component: wrap(Paint), size: [0.66, 0.72], kind: 'app' },

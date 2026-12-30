@@ -26,7 +26,8 @@ npm run build        # typecheck + production build into dist/
 npm run preview      # serve dist/
 ```
 
-Static output: deploy `dist/` to Vercel, Netlify or any static host. Nothing in it needs a server.
+Deploy to Vercel (it serves `dist/` and the one function in `api/`) or put `dist/` on any static host. Everything works on a
+static host except AI Priyanshu's voice, which needs that function; there he answers in text instead.
 
 ## How it works
 
@@ -46,6 +47,7 @@ src/
 │   ├── work/ takes/
 │   └── victus/           #   VictusOS (shell), os/ (window manager, apps, icons, file system), games/
 ├── rgb/                  # lighting store, effects and the shared lighting controls
+├── agent/                # AI Priyanshu: the character, his brains, the actions he can take
 ├── domtu/                # Domtu's provider contract, idle provider, avatar
 ├── ui/                   # HUD, intro, plain page (fallback), global input
 ├── lib/                  # homography, screen registry, clock, sound
@@ -76,6 +78,57 @@ responsive layout.
 (press, then move). Click instead of dragging and each one does something: sip the coffee (and refill it when it's
 empty), lift the headphones off their stand (that turns site sound on), switch the moon lamp, rustle the plant, or
 pick up the phone. The props are stand-ins until photographs of the real ones arrive.
+
+## AI Priyanshu
+
+A 3D character of Priyanshu sits on the edge of the page, talks with visitors, and **works the desk for them**: he opens
+a project, scrolls to the part he is explaining, starts a game, changes the lights, puts contact cards on screen or
+drafts a message. When a screen is open he moves to a small portrait in the corner so he never covers what he is
+explaining. He always says he is the AI version, and he never sends anything or opens another site by himself: the
+visitor taps the card.
+
+![AI Priyanshu on the desk](docs/screenshots/ai-priyanshu.webp)
+
+**Ways to start:** press *Talk*, type, tap a suggestion, tap him, type `hi priyanshu` on the desk, or switch on
+*Wake me with "Hi Priyanshu"* and say it. The wake phrase uses the browser's own speech recognition (Chrome, Edge and
+Safari), which may send audio to the browser's maker. That is why it is off until the visitor turns it on.
+
+**Two brains, one set of actions** (`src/agent/actions.ts`, defined once in `src/agent/tools.json`):
+
+| | When | What it does |
+|---|---|---|
+| ElevenLabs agent (`voice.ts`) | The two keys below are set | Real-time conversation in Priyanshu's cloned voice; you can interrupt him. Typed questions go to the same agent |
+| Built-in brain (`brain.ts`) | No keys, no server, or the service is down | Recognises common questions, answers from `src/content`, gives the guided tour. Silent, with captions |
+
+### Switch the voice on
+
+1. Create an API key in the ElevenLabs account **that holds the cloned voice**, then run (Node 22.18 or newer):
+
+   ```bash
+   ELEVENLABS_API_KEY=sk_your_key node agent/setup.mjs
+   ```
+
+   It finds the cloned voice, creates the tools and the agent, and prints an agent id. If the account has several clones
+   it lists them; choose one with `ELEVENLABS_VOICE_ID`. `--dry-run` shows what would be sent.
+2. On Vercel, set `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` and redeploy. For `npm run dev`, put them in `.env.local`.
+
+Run the script again after changing `src/content` or `agent/prompt.md`: his knowledge is generated from those files.
+
+**Cost and privacy guards.** The key stays on the server (`api/voice-token.js`), which only answers this site's own pages
+and limits each address to 12 conversations in 10 minutes. The agent itself is capped at 4 conversations at once, 150 a
+day, 10 minutes each, and hangs up after a minute of silence or when the tab stays hidden. Audio is not recorded; text
+transcripts are kept for 30 days in ElevenLabs. Change any of this in `agent/setup.mjs`.
+
+### The character
+
+`public/avatar/priyanshu.glb` (1.3 MB) is sculpted in code by `tools/avatar/` and is a **stylised likeness**: it was
+modelled from the cartoon of Priyanshu in the previous portfolio, because no usable photograph is in this repository.
+Rebuild it with `tools/avatar/build.sh` (Python; packages in `tools/avatar/requirements.txt`).
+
+**For a photorealistic one**, replace that single file with an avatar made from Priyanshu's own photos by a service that
+exports a full-body GLB with *Mixamo-style bone names* and *ARKit blendshapes*. The rig, the lip-sync and the gestures
+address bones and face shapes by those standard names, and the size is normalised on load. This has not been tried with
+a third-party file yet, so expect some tuning.
 
 ## Lighting (RGB)
 
@@ -232,9 +285,8 @@ arrive:
 
 ## Domtu
 
-Domtu is **idle**. No AI provider is connected, no API is called, nothing costs money. The UI says so plainly and the
-input is disabled. The previous voice agent, which introduced itself as Priyanshu, is not connected. Its token endpoint
-was moved out of the deploy path to `legacy-site/api-elevenlabs-token.js`.
+Domtu is **idle**. No AI provider is connected to it and its input is disabled, and the UI says so plainly. It is a separate
+character from [AI Priyanshu](#ai-priyanshu), who does the talking on this site.
 
 To bring Domtu to life later:
 

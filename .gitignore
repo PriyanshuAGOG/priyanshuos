@@ -5,3 +5,6 @@ dist/
 .vercel/
 .netlify/
 *.log
+.env*
+!.env.example
+__pycache__/

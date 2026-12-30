@@ -50,8 +50,13 @@ export function useDeskInput() {
         }
       }
       if (/^Key[A-Z]$/.test(e.code)) {
-        buffer = (buffer + e.code.slice(3).toLowerCase()).slice(-5);
-        if (buffer === 'domtu') {
+        buffer = (buffer + e.code.slice(3).toLowerCase()).slice(-14);
+        // Saying hi on the desk's own keyboard wakes him too.
+        if (/(hi|hey|hello)priyanshu$/.test(buffer)) {
+          window.dispatchEvent(new Event('pal:hi'));
+          buffer = '';
+        }
+        if (buffer.endsWith('domtu')) {
           s.discover('domtu');
           s.wink();
           buffer = '';
